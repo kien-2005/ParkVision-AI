@@ -6,3 +6,5 @@ ai-service/outputs/
 .venv/
 __pycache__/
 .superpowers/
+.env
+backend/target/

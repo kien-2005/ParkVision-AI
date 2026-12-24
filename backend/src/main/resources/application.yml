@@ -1,0 +1,18 @@
+spring:
+  config:
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:5432/parkvision
+    username: parkvision
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+parkvision:
+  jwt-secret: ${JWT_SECRET}
+  admin-password: ${ADMIN_PASSWORD}
+  ingest-key: ${INGEST_KEY}
+  alert-check-ms: 10000
+  camera-timeout-seconds: 30
