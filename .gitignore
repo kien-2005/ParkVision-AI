@@ -1,0 +1,8 @@
+videos/
+OpenPK/
+*.pth
+ai-service/data/
+ai-service/outputs/
+.venv/
+__pycache__/
+.superpowers/
