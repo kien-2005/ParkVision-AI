@@ -27,7 +27,7 @@ class Smoother:
 
 
 def process_video(video, slots: list[Slot], classifier, out_video, out_json,
-                  interval_s: float = 2.0) -> list[dict]:
+                  interval_s: float = 2.0, on_record=None) -> list[dict]:
     capture = cv2.VideoCapture(str(video))
     if not capture.isOpened():
         raise FileNotFoundError(f"Khong mo duoc video: {video}")
@@ -48,6 +48,8 @@ def process_video(video, slots: list[Slot], classifier, out_video, out_json,
             occupied = sum(states.values())
             records.append({"time_s": round(index / fps, 2), "slots": states,
                             "empty": len(states) - occupied, "occupied": occupied})
+            if on_record:
+                on_record(records[-1])
         for slot, polygon in zip(slots, polygons):
             cv2.polylines(frame, [polygon], True, COLORS[states[slot.id]], 2)
         cv2.putText(frame, f"Empty: {records[-1]['empty']}  Occupied: {records[-1]['occupied']}",
