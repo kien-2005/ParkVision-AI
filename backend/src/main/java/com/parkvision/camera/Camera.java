@@ -25,4 +25,7 @@ public class Camera {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Column(name = "last_seen_at")
     public Instant lastSeenAt;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "created_at", insertable = false, updatable = false)
+    public Instant createdAt;
 }

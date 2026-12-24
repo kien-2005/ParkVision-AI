@@ -87,6 +87,33 @@ class IngestTest extends IntegrationTest {
         assertEquals(1, count("select count(*) from slots where status = 'OCCUPIED'"));
     }
 
+    @Test
+    void gapIsStampedAtTimeout_notAtDetection() throws Exception {
+        send("test-ingest-key", "{\"S01\":1}");
+        jdbc.execute("update cameras set last_seen_at = now() - interval '10 hours'");
+        alerts.check(Instant.now());
+        assertEquals(1, count("select count(*) from slot_events e, cameras c where e.status = 'UNKNOWN' "
+                + "and e.at = c.last_seen_at + interval '30 seconds'"));
+    }
+
+    @Test
+    void readingAfterGapRecordsUnknownFirst() throws Exception {
+        send("test-ingest-key", "{\"S01\":1}");
+        jdbc.execute("update cameras set last_seen_at = now() - interval '10 hours'");
+        send("test-ingest-key", "{\"S01\":1}").andExpect(status().isNoContent());
+        assertEquals(1, count("select count(*) from slot_events where status = 'UNKNOWN'"));
+        assertEquals(1, count("select count(*) from slots where status = 'OCCUPIED'"));
+        assertEquals(0, count("select count(*) from alerts where closed_at is null"));
+    }
+
+    @Test
+    void cameraThatNeverSentRaisesAlert() {
+        alerts.check(Instant.now().plusSeconds(10));
+        assertEquals(0, count("select count(*) from alerts"));
+        alerts.check(Instant.now().plusSeconds(60));
+        assertEquals(1, count("select count(*) from alerts where closed_at is null"));
+    }
+
     private ResultActions send(String key, String slots) throws Exception {
         return mvc.perform(json(post("/api/ingest/cameras/1"), "{\"slots\":" + slots + "}").header("X-Ingest-Key", key));
     }

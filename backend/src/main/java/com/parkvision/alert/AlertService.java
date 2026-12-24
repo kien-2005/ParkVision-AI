@@ -38,17 +38,26 @@ public class AlertService {
     /** Camera im qua lau: mo mot canh bao va dua cac o ve UNKNOWN. */
     @Transactional
     public void check(Instant now) {
-        for (Camera camera : cameras.findByLastSeenAtBefore(now.minus(timeout))) {
-            if (alerts.findByCameraIdAndClosedAtIsNull(camera.id).isEmpty()) {
-                Alert alert = new Alert();
-                alert.cameraId = camera.id;
-                alert.message = "Mat tin hieu tu camera " + camera.name;
-                alert.openedAt = now;
-                alerts.save(alert);
-            }
-            slots.findByCameraIdOrderByCode(camera.id)
-                    .forEach(slot -> statuses.change(slot, SlotStatus.UNKNOWN, now));
+        cameras.findAll().forEach(camera -> check(camera, now));
+    }
+
+    /** Goi trong mot transaction. Camera chua tung gui thi tinh tu luc duoc tao. */
+    public void check(Camera camera, Instant now) {
+        Instant lastSignal = camera.lastSeenAt != null ? camera.lastSeenAt : camera.createdAt;
+        Instant lostAt = lastSignal.plus(timeout);
+        if (!lostAt.isBefore(now)) {
+            return;
         }
+        if (alerts.findByCameraIdAndClosedAtIsNull(camera.id).isEmpty()) {
+            Alert alert = new Alert();
+            alert.cameraId = camera.id;
+            alert.message = "Mat tin hieu tu camera " + camera.name;
+            alert.openedAt = now;
+            alerts.save(alert);
+        }
+        // ghi moc theo luc mat tin hieu, khong phai luc phat hien, de bao cao khong tinh khoang nay
+        slots.findByCameraIdOrderByCode(camera.id)
+                .forEach(slot -> statuses.change(slot, SlotStatus.UNKNOWN, lostAt));
     }
 
     public void close(long cameraId, Instant now) {

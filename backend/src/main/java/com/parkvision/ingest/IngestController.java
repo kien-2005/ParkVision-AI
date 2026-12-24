@@ -34,6 +34,9 @@ class IngestController {
         this.slots = slots;
         this.statuses = statuses;
         this.alerts = alerts;
+        if (key.isBlank()) {
+            throw new IllegalStateException("INGEST_KEY khong duoc de trong");
+        }
         this.key = key.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -46,6 +49,11 @@ class IngestController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai khoa ingest");
         }
         Camera camera = cameras.findById(id).orElseThrow(() -> notFound("Khong co camera " + id));
+        Instant now = Instant.now();
+        // backend co the vua bat lai: ghi nhan khoang mat tin hieu truoc khi nhan so moi
+        if (camera.lastSeenAt != null) {
+            alerts.check(camera, now);
+        }
         Map<String, Slot> byCode = slots.findByCameraIdOrderByCode(id).stream()
                 .collect(Collectors.toMap(s -> s.code, s -> s));
         if (reading.slots() == null) {
@@ -60,7 +68,6 @@ class IngestController {
                 throw badRequest("O " + code + ": gia tri phai la 0 hoac 1");
             }
         });
-        Instant now = Instant.now();
         reading.slots().forEach((code, value) ->
                 statuses.change(byCode.get(code), value == 1 ? SlotStatus.OCCUPIED : SlotStatus.EMPTY, now));
         camera.lastSeenAt = now;
