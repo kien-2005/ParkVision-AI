@@ -1,4 +1,4 @@
-"""Cat anh o tu cac video Suceava khac (khong dung seq01) theo nhan trong configs/finetune_labels.json."""
+"""Cat anh o tu cac video Suceava khac (chi ngay 24/08, khac ngay quay video demo) theo nhan trong configs/finetune_labels.json."""
 import json
 import sys
 from pathlib import Path
@@ -8,6 +8,7 @@ import cv2
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from prepare_data import clear_splits
 from preprocessing import crop_slot, load_slots
 
 
@@ -15,6 +16,7 @@ def main():
     slots = load_slots(ROOT / "configs" / "parking_slots.json")
     config = json.loads((ROOT / "configs" / "finetune_labels.json").read_text(encoding="utf-8"))
     videos = ROOT.parent / "videos" / "extension_2026" / "suceava"
+    clear_splits(ROOT / "data" / "finetune")
     count = 0
     for name, labels in config["videos"].items():
         split = "val" if name in config["val"] else "train"

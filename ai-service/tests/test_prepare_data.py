@@ -13,3 +13,18 @@ def test_splits_by_camera(tmp_path):
     assert counts == {"train": 1, "val": 1}
     assert (tmp_path / "out/train/empty/a.jpg").is_file()
     assert (tmp_path / "out/val/occupied/b.jpg").is_file()
+
+
+def test_rerun_drops_stale_images(tmp_path):
+    patches = tmp_path / "P"
+    folder = patches / "SUNNY" / "d" / "camera1"
+    folder.mkdir(parents=True)
+    (folder / "a.jpg").write_bytes(b"x")
+    labels = tmp_path / "all.txt"
+    out = tmp_path / "out"
+    labels.write_text("SUNNY/d/camera1/a.jpg 1\n")
+    prepare(labels, patches, out, val_cameras=set())
+    labels.write_text("SUNNY/d/camera1/a.jpg 0\n")
+    prepare(labels, patches, out, val_cameras=set())
+    assert not (out / "train/occupied/a.jpg").exists()
+    assert (out / "train/empty/a.jpg").is_file()

@@ -1,11 +1,19 @@
 """Sap CNRPark-EXT thanh data/{train,val}/{empty,occupied}, chia theo camera (hard link)."""
 import os
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
 
+def clear_splits(out) -> None:
+    """Xoa train/ va val/ cu de anh cua lan chay truoc khong lan vao."""
+    for split in ("train", "val"):
+        shutil.rmtree(Path(out) / split, ignore_errors=True)
+
+
 def prepare(labels, patches, out, val_cameras: set[str]) -> dict[str, int]:
+    clear_splits(out)
     counts = {"train": 0, "val": 0}
     for line in Path(labels).read_text(encoding="utf-8").splitlines():
         relative, label = line.split()
