@@ -41,12 +41,14 @@ class Patches(Dataset):
         return x, label
 
 
-def train(data_dir, out_path, epochs: int = 10, batch_size: int = 64) -> float:
+def train(data_dir, out_path, epochs: int = 10, batch_size: int = 64, workers: int = 0) -> float:
     torch.manual_seed(0)
     random.seed(0)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    train_loader = DataLoader(Patches(Path(data_dir) / "train", augment=True), batch_size, shuffle=True)
-    val_loader = DataLoader(Patches(Path(data_dir) / "val"), batch_size)
+    train_loader = DataLoader(Patches(Path(data_dir) / "train", augment=True), batch_size, shuffle=True,
+                              num_workers=workers, persistent_workers=workers > 0)
+    val_loader = DataLoader(Patches(Path(data_dir) / "val"), batch_size,
+                            num_workers=workers, persistent_workers=workers > 0)
     model = ParkingCNN().to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
     loss_fn = nn.CrossEntropyLoss()
@@ -75,4 +77,4 @@ if __name__ == "__main__":
     parser.add_argument("--out", default="models/parking_cnn.pth")
     parser.add_argument("--epochs", type=int, default=10)
     args = parser.parse_args()
-    print(f"best val accuracy: {train(args.data, args.out, args.epochs):.4f}")
+    print(f"best val accuracy: {train(args.data, args.out, args.epochs, workers=4):.4f}")
