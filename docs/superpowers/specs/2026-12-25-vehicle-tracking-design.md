@@ -1,6 +1,6 @@
 # ParkVision AI — Theo dõi phương tiện (bản mở rộng)
 
-Trạng thái: chờ duyệt. Hướng làm (nâng cấp bản hiện có) đã chọn ngày 2026-12-25.
+Trạng thái: đã duyệt ngày 2026-12-25. Hướng làm (nâng cấp bản hiện có) đã chọn ngày 2026-12-25.
 Bổ sung cho `2026-12-24-parkvision-design.md`. Chỗ nào khác nhau thì theo tài liệu này.
 
 ## Mục đích
