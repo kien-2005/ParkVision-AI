@@ -1,11 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { canSee, clearSession, getSession, setSession, type Session } from './lib/auth'
+import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
+import SlotMap from './pages/SlotMap'
 
 type Page = { path: string; label?: string; element: ReactNode }
 
-const PAGES: Page[] = []
+const PAGES: Page[] = [
+  { path: '/', label: 'Dashboard', element: <Dashboard /> },
+  { path: '/map', label: 'Sơ đồ ô', element: <SlotMap /> },
+]
 
 export default function App() {
   const [session, update] = useState<Session | null>(getSession)

@@ -29,7 +29,8 @@ th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #e2e6ec; 
 .canvas .blank { width: 100%; aspect-ratio: 16 / 9; }
 .canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .canvas polygon { fill-opacity: .4; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
-.canvas text { fill: #fff; font-size: 1.6px; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: #000; stroke-width: .3px; pointer-events: none; }
+.slot-label { position: absolute; transform: translate(-50%, -50%); color: #fff; font-size: 10px; line-height: 1; text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none; }
+.stale { opacity: .5; }
 .EMPTY { fill: var(--empty); stroke: var(--empty); background: var(--empty); }
 .OCCUPIED { fill: var(--occupied); stroke: var(--occupied); background: var(--occupied); }
 .UNKNOWN { fill: var(--unknown); stroke: var(--unknown); background: var(--unknown); }
