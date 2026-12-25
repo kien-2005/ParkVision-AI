@@ -14,10 +14,13 @@ class Slot:
 
 
 def load_slots(path: str) -> list[Slot]:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return parse_slots(json.loads(Path(path).read_text(encoding="utf-8")), path)
+
+
+def parse_slots(data: dict, source: str) -> list[Slot]:
     slots = [Slot(s["id"], [(x, y) for x, y in s["polygon"]]) for s in data["slots"]]
     if not slots:
-        raise ValueError(f"{path}: chua co slot nao, hay chay draw_slots.py")
+        raise ValueError(f"{source}: chua co slot nao, hay ve o truoc")
     for slot in slots:
         if len(slot.polygon) < 3:
             raise ValueError(f"o {slot.id}: da giac can it nhat 3 diem")

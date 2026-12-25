@@ -9,6 +9,7 @@ import com.parkvision.status.SlotStatusService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,14 +41,35 @@ class IngestController {
         this.key = key.getBytes(StandardCharsets.UTF_8);
     }
 
+    record Shape(String id, List<List<Double>> polygon) {
+    }
+
+    record Config(List<Shape> slots) {
+    }
+
+    /** AI service lay cac o da ve tren web, cung dinh dang parking_slots.json. */
+    @GetMapping("/api/ingest/cameras/{id}/slots")
+    Config config(@PathVariable long id, @RequestHeader(value = "X-Ingest-Key", defaultValue = "") String given) {
+        checkKey(given);
+        if (!cameras.existsById(id)) {
+            throw notFound("Khong co camera " + id);
+        }
+        return new Config(slots.findByCameraIdOrderByCode(id).stream()
+                .map(s -> new Shape(s.code, s.polygon)).toList());
+    }
+
+    private void checkKey(String given) {
+        if (!MessageDigest.isEqual(key, given.getBytes(StandardCharsets.UTF_8))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai khoa ingest");
+        }
+    }
+
     @PostMapping("/api/ingest/cameras/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     void ingest(@PathVariable long id, @RequestHeader(value = "X-Ingest-Key", defaultValue = "") String given,
                 @RequestBody Reading reading) {
-        if (!MessageDigest.isEqual(key, given.getBytes(StandardCharsets.UTF_8))) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai khoa ingest");
-        }
+        checkKey(given);
         Camera camera = cameras.findById(id).orElseThrow(() -> notFound("Khong co camera " + id));
         Instant now = Instant.now();
         // backend co the vua bat lai: ghi nhan khoang mat tin hieu truoc khi nhan so moi

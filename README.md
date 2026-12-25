@@ -32,7 +32,7 @@ cd ai-service; py -m venv .venv; .\.venv\Scripts\pip install markupsafe
 ```
 Chạy trên video: `.\.venv\Scripts\python main.py` (kết quả trong `outputs/`).
 
-Gửi trạng thái lên backend: tạo bãi, khu vực, camera, rồi nạp ô bằng `PUT /api/cameras/{id}/slots` (cùng định dạng `configs/parking_slots.json`, thêm `areaId`). Đặt biến môi trường `INGEST_KEY` giống trong `.env`, rồi:
+Gửi trạng thái lên backend: tạo bãi, khu vực, camera trên web rồi vẽ ô cho camera. Khi có `--server`, AI service lấy ô từ backend lúc khởi động (thêm `--slots <tệp>` để dùng tệp), nên **sau khi sửa ô phải khởi động lại AI service**. Đặt biến môi trường `INGEST_KEY` giống trong `.env`, rồi:
 ```powershell
 .\.venv\Scripts\python main.py --server http://localhost:8080 --camera 1
 ```
@@ -57,6 +57,7 @@ Vẽ ô: trang "Bãi & camera" → "Vẽ ô". Chọn ảnh hoặc video trên m�
 | `/api/users` | tài khoản (ADMIN) |
 | `/api/lots`, `/api/lots/{id}/areas`, `/api/areas/{id}`, `/api/cameras`, `/api/cameras/{id}/slots` | cấu hình (ADMIN ghi, ai cũng đọc) |
 | `/api/cameras/{id}/snapshot` | ảnh nền JPEG của camera (ADMIN ghi) |
+| `GET /api/ingest/cameras/{id}/slots` | AI service lấy ô (header `X-Ingest-Key`) |
 | `GET /api/status?lotId=` | trạng thái và thống kê |
 | `GET /api/history?slotId=&from=&to=&page=` | lịch sử |
 | `GET /api/alerts?open=true` | cảnh báo |

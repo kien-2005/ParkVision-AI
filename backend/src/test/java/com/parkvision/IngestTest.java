@@ -121,4 +121,17 @@ class IngestTest extends IntegrationTest {
     private int count(String sql) {
         return jdbc.queryForObject(sql, Integer.class);
     }
+
+    @Test
+    void aiReadsSlotsDrawnOnWeb() throws Exception {
+        mvc.perform(get("/api/ingest/cameras/1/slots").header("X-Ingest-Key", "test-ingest-key"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slots.length()").value(2))
+                .andExpect(jsonPath("$.slots[0].id").value("S01"))
+                .andExpect(jsonPath("$.slots[0].polygon[1][0]").value(1.0));
+        mvc.perform(get("/api/ingest/cameras/1/slots").header("X-Ingest-Key", "nope"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/ingest/cameras/9/slots").header("X-Ingest-Key", "test-ingest-key"))
+                .andExpect(status().isNotFound());
+    }
 }
