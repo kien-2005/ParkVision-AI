@@ -10,7 +10,9 @@ FONT = cv2.FONT_HERSHEY_SIMPLEX
 
 
 def _text(frame, text, at, color, scale=0.45):
-    cv2.putText(frame, text, at, FONT, scale, (0, 0, 0), 3, cv2.LINE_AA)
+    (w, h), base = cv2.getTextSize(text, FONT, scale, 1)
+    x, y = at
+    cv2.rectangle(frame, (x - 2, y - h - 3), (x + w + 2, y + base), (0, 0, 0), -1)
     cv2.putText(frame, text, at, FONT, scale, color, 1, cv2.LINE_AA)
 
 
@@ -29,8 +31,6 @@ def draw(frame, result, slots, scene, totals) -> None:
     for line in scene.lines:
         a, b = px([line.a, line.b]).tolist()
         cv2.line(frame, a, b, (0, 255, 255), 2)
-        count = totals[line.id]
-        _text(frame, f"{line.id} vao {count['in']} ra {count['out']}", (a[0], a[1] - 8), (0, 255, 255), 0.7)
     for v in result.vehicles:
         x1, y1, x2, y2 = map(int, v.box)
         color = STATE_COLORS[v.state]
@@ -38,6 +38,10 @@ def draw(frame, result, slots, scene, totals) -> None:
         if len(v.trail) > 1 and v.state == "moving":
             cv2.polylines(frame, [np.array(v.trail, np.int32)], False, color, 2)
         _text(frame, f"#{v.track_id} {v.kind} {v.state}", (x1, y1 - 3), color)
+    for line in scene.lines:  # ve sau cung de khong bi nhan xe de len
+        x, y = px([line.a]).tolist()[0]
+        count = totals[line.id]
+        _text(frame, f"{line.id} vao {count['in']} ra {count['out']}", (x, y - 8), (0, 255, 255), 0.7)
     empty = sum(1 for s in result.slot_states.values() if s == 0)
     _text(frame, f"Xe: {len(result.vehicles)}  O trong: {empty}/{len(result.slot_states)}",
           (10, 90), (255, 255, 255), 0.8)

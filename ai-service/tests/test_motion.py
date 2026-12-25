@@ -45,3 +45,9 @@ def test_short_occlusion_keeps_clock_long_one_forgets():
 
 def test_trail_is_bounded():
     assert len(run(Motion(), [i / 25 for i in range(500)], x=lambda t: t * 100).trail) <= 50
+
+
+def test_slot_drawn_around_the_body_still_counts():
+    """O ve quanh than xe, ket thuc tren canh day khung xe."""
+    slot = np.array([[0, 50], [60, 50], [60, 95], [0, 95]], np.int32)
+    assert run(Motion([slot]), range(0, 11)).state == "parked"

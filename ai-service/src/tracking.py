@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+TRACKER = str(Path(__file__).resolve().parent / "bytetrack.yaml")
 KINDS = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}  # ma lop COCO
 WEIGHTS = str(Path(__file__).resolve().parent.parent / "models" / "yolo11n.pt")
 
@@ -36,6 +37,6 @@ class Tracker:
         self.model = YOLO(self.weights)
 
     def update(self, frame) -> list[VehicleBox]:
-        result = self.model.track(frame, persist=True, tracker="bytetrack.yaml", classes=list(KINDS),
+        result = self.model.track(frame, persist=True, tracker=TRACKER, agnostic_nms=True, classes=list(KINDS),
                                   imgsz=self.imgsz, device=self.device, verbose=False)[0]
         return boxes_from_result(result)

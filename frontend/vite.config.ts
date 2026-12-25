@@ -4,6 +4,12 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy: { '/api': 'http://localhost:8080' } },
+  server: {
+    proxy: {
+      '/api': 'http://localhost:8080',
+      // AI chạy trên cùng máy, chỉ nghe 127.0.0.1
+      '/ai': { target: 'http://127.0.0.1:8000', rewrite: (path) => path.replace(/^\/ai/, '') },
+    },
+  },
   test: { environment: 'jsdom', setupFiles: './src/test/setup.ts' },
 })

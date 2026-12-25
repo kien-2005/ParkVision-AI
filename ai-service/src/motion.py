@@ -55,11 +55,13 @@ class Motion:
             track["trail_t"] = t
         still = t - track["since"]
         state = "moving"
-        if still >= PARK_S or (still >= SLOT_PARK_S and self._in_slot(point)):
+        if still >= PARK_S or (still >= SLOT_PARK_S and self._in_slot(b.box)):
             state = "parked"
         elif still >= STOP_S:
             state = "stopped"
         return Vehicle(b.track_id, b.kind, b.box, state, still, list(track["trail"]), track["first"], t)
 
-    def _in_slot(self, point) -> bool:
+    def _in_slot(self, box) -> bool:
+        # o duoc ve quanh than xe nen xet tam khung, khong xet canh day
+        point = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
         return any(cv2.pointPolygonTest(polygon, point, False) >= 0 for polygon in self.slots)
