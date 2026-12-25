@@ -3,7 +3,10 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-do
 import { canSee, clearSession, getSession, setSession, type Session } from './lib/auth'
 import Alerts from './pages/Alerts'
 import Dashboard from './pages/Dashboard'
+import DrawSlots from './pages/DrawSlots'
 import History from './pages/History'
+import Manage from './pages/Manage'
+import Users from './pages/Users'
 import Reports from './pages/Reports'
 import Login from './pages/Login'
 import SlotMap from './pages/SlotMap'
@@ -16,6 +19,9 @@ const PAGES: Page[] = [
   { path: '/history', label: 'Lịch sử', element: <History /> },
   { path: '/alerts', label: 'Cảnh báo', element: <Alerts /> },
   { path: '/reports', label: 'Báo cáo', element: <Reports /> },
+  { path: '/manage', label: 'Bãi & camera', element: <Manage /> },
+  { path: '/cameras/:id/draw', element: <DrawSlots /> },
+  { path: '/users', label: 'Tài khoản', element: <Users /> },
 ]
 
 export default function App() {

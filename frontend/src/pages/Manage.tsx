@@ -1,0 +1,81 @@
+import { type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { api, send } from '../lib/api'
+import { values } from '../lib/form'
+import { formatTime } from '../lib/format'
+import type { Area, Camera, Lot } from '../lib/types'
+import { useLoad } from '../lib/useLoad'
+
+export default function Manage() {
+  const { data, error, act } = useLoad(async () => {
+    const [lots, cameras] = await Promise.all([api<Lot[]>('/api/lots'), api<Camera[]>('/api/cameras')])
+    const areas = await Promise.all(lots.map((lot) => api<Area[]>(`/api/lots/${lot.id}/areas`)))
+    return { lots, cameras, areas: areas.flat() }
+  })
+
+  const save = (method: string, path: string, extra: object = {}) =>
+    async (event: FormEvent<HTMLFormElement>) => {
+      const form = event.currentTarget
+      const body = { ...values(event), ...extra }
+      if (await act(() => api(path, send(method, body))) && method === 'POST') form.reset()
+    }
+
+  function remove(path: string, question: string) {
+    if (confirm(question)) act(() => api(path, send('DELETE')))
+  }
+
+  return (
+    <>
+      <h1>Bãi & camera</h1>
+      {error && <p role="alert" className="error">{error}</p>}
+      {data?.lots.map((lot) => (
+        <section className="card" key={lot.id}>
+          <form className="row" onSubmit={save('PUT', `/api/lots/${lot.id}`)}>
+            <label>Tên bãi<input name="name" defaultValue={lot.name} required maxLength={100} /></label>
+            <label>Địa chỉ<input name="address" defaultValue={lot.address ?? ''} maxLength={200} /></label>
+            <button>Lưu</button>
+            <button type="button" className="danger" aria-label={`Xoá bãi ${lot.name}`}
+              onClick={() => remove(`/api/lots/${lot.id}`, `Xoá bãi "${lot.name}"?`)}>Xoá</button>
+          </form>
+
+          <h2>Khu vực</h2>
+          {data.areas.filter((a) => a.lotId === lot.id).map((area) => (
+            <form className="row" key={area.id} onSubmit={save('PUT', `/api/areas/${area.id}`)}>
+              <input name="name" aria-label="Tên khu vực" defaultValue={area.name} required maxLength={100} />
+              <button>Lưu</button>
+              <button type="button" className="danger"
+                onClick={() => remove(`/api/areas/${area.id}`, `Xoá khu vực "${area.name}"?`)}>Xoá</button>
+            </form>
+          ))}
+          <form className="row" onSubmit={save('POST', `/api/lots/${lot.id}/areas`)}>
+            <input name="name" aria-label="Tên khu vực mới" placeholder="Khu vực mới" required maxLength={100} />
+            <button>Thêm khu vực</button>
+          </form>
+
+          <h2>Camera</h2>
+          {data.cameras.filter((c) => c.lotId === lot.id).map((camera) => (
+            <form className="row" key={camera.id} onSubmit={save('PUT', `/api/cameras/${camera.id}`, { lotId: lot.id })}>
+              <label>Tên (mã {camera.id})<input name="name" defaultValue={camera.name} required maxLength={100} /></label>
+              <label>Nguồn video<input name="sourceUrl" defaultValue={camera.sourceUrl ?? ''} maxLength={500} /></label>
+              <span>{camera.lastSeenAt ? `Tín hiệu cuối: ${formatTime(camera.lastSeenAt)}` : 'Chưa có tín hiệu'}</span>
+              <Link to={`/cameras/${camera.id}/draw`}>Vẽ ô</Link>
+              <button>Lưu</button>
+              <button type="button" className="danger" onClick={() => remove(`/api/cameras/${camera.id}`,
+                `Xoá camera "${camera.name}"? Sẽ mất toàn bộ ô và lịch sử của camera này.`)}>Xoá</button>
+            </form>
+          ))}
+          <form className="row" onSubmit={save('POST', '/api/cameras', { lotId: lot.id })}>
+            <input name="name" aria-label="Tên camera mới" placeholder="Camera mới" required maxLength={100} />
+            <input name="sourceUrl" aria-label="Nguồn video mới" placeholder="Nguồn video" maxLength={500} />
+            <button>Thêm camera</button>
+          </form>
+        </section>
+      ))}
+      <form className="card row" onSubmit={save('POST', '/api/lots')}>
+        <input name="name" aria-label="Tên bãi mới" placeholder="Tên bãi mới" required maxLength={100} />
+        <input name="address" aria-label="Địa chỉ bãi mới" placeholder="Địa chỉ" maxLength={200} />
+        <button>Thêm bãi</button>
+      </form>
+    </>
+  )
+}
