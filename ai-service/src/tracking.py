@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 KINDS = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}  # ma lop COCO
-WEIGHTS = str(Path(__file__).resolve().parent.parent / "models" / "yolo11s.pt")
+WEIGHTS = str(Path(__file__).resolve().parent.parent / "models" / "yolo11n.pt")
 
 
 @dataclass

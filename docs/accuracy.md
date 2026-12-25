@@ -33,3 +33,34 @@ python evaluate.py
 
 ## Lỗi đã biết
 `train.py` bị segmentation fault (mã 139) khi thoát trên Python 3.15, sau khi đã lưu model.
+
+## Theo dõi phương tiện (đo ngày 2026-12-25)
+
+Video `suceava_seq01.mp4` (5 phút), so với 756 vệt xe đã kiểm tra của OpenPK, lấy mỗi giây một khung, ghép khi IoU >= 0.5. Ảnh vào 1280 px, ByteTrack.
+
+| Phép đo | yolo11s | **yolo11n (đang dùng)** |
+|---|---|---|
+| Recall (tìm được bao nhiêu xe có nhãn) | 0.866 | **0.865** |
+| Số lần đổi ID | 171 | **35** |
+| Phân biệt chạy / đứng yên (trên xe ghép được) | 0.940 | **0.960** |
+| Precision (chỉ để tham khảo) | 0.291 | 0.325 |
+| Đếm qua vạch 30 giây đầu, xuống/lên (đếm tay: 17/7) | 18/8 | **17/6** |
+
+Cả 5 phút, `yolo11n` đếm 112 xuống, 67 lên (chưa đối chiếu tay).
+
+Cách đếm tay: ghép dải điểm ảnh tại vạch của 750 khung thành một ảnh, rồi đếm số xe trong ảnh. Chỉ đối chiếu tổng, chưa đối chiếu từng xe.
+
+Chạy lại (trong `ai-service/`):
+```
+python track.py
+python evaluate_tracks.py
+```
+
+### Giới hạn
+- **Precision không phản ánh đúng:** nhãn OpenPK chỉ có khoảng 11.5 xe mỗi khung trong khi máy thấy khoảng 30; nhiều xe thật (trong bãi, ở xa) không được gán nhãn.
+- Có báo nhầm thật: toà nhà đỏ và biển quảng cáo có hình ô tô đôi lúc bị nhận là xe.
+- Xe chạy nhanh vào hình từ mép dưới đôi lúc có khung to hơn xe (khung dự đoán của ByteTrack).
+- `recall_large` (xe cao từ 3% khung hình) bằng recall chung: 0.864.
+- Chỉ đo một video ban ngày. Chưa đo ban đêm, mưa, camera khác.
+- Trạng thái "dừng" và "đỗ" chưa được đo riêng: nhãn chỉ có chạy và đứng yên.
+- Tốc độ khoảng 13 đến 14 khung/giây trên RTX 3050, đo khi máy còn chạy việc khác.
