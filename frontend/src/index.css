@@ -1,0 +1,38 @@
+:root { font-family: system-ui, sans-serif; color: #1a1f2b; background: #f3f5f8; --empty: #16a34a; --occupied: #dc2626; --unknown: #8b93a1; }
+body { margin: 0; }
+nav { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 10px 20px; background: #111827; color: #fff; }
+nav a { color: #cbd5e1; text-decoration: none; }
+nav a.active { color: #fff; font-weight: 600; }
+.spacer { flex: 1; }
+main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 16px; }
+h2 { font-size: 1.1rem; }
+.card { background: #fff; border: 1px solid #e2e6ec; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+.login { max-width: 320px; margin: 12vh auto; display: grid; gap: 12px; }
+.login label { display: grid; gap: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.row label { display: grid; gap: 4px; font-size: .85rem; }
+input, select, button { font: inherit; padding: 6px 10px; border: 1px solid #c5ccd6; border-radius: 6px; background: #fff; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button.danger { color: var(--occupied); }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #e2e6ec; }
+.error { color: var(--occupied); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stats .card { margin: 0; }
+.stats b { display: block; font-size: 1.8rem; }
+.legend { display: flex; gap: 16px; margin-bottom: 8px; }
+.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; }
+.canvas { position: relative; background: #1f2937; line-height: 0; }
+.canvas img { width: 100%; display: block; }
+.canvas .blank { width: 100%; aspect-ratio: 16 / 9; }
+.canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.canvas polygon { fill-opacity: .4; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.canvas text { fill: #fff; font-size: 1.6px; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: #000; stroke-width: .3px; pointer-events: none; }
+.EMPTY { fill: var(--empty); stroke: var(--empty); background: var(--empty); }
+.OCCUPIED { fill: var(--occupied); stroke: var(--occupied); background: var(--occupied); }
+.UNKNOWN { fill: var(--unknown); stroke: var(--unknown); background: var(--unknown); }
+.DRAFT { fill: #facc15; stroke: #facc15; }
+.chart { width: 100%; height: 160px; background: #fff; }
+.chart rect { fill: #2563eb; }

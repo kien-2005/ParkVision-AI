@@ -8,3 +8,5 @@ __pycache__/
 .superpowers/
 .env
 backend/target/
+frontend/node_modules/
+frontend/dist/
