@@ -10,4 +10,7 @@ export function formatTime(iso: string): string {
 export const toLocalInput = (d: Date) =>
   `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`
 
+/** Trình duyệt cho gõ năm 5-6 chữ số, toISOString sẽ ném lỗi. */
+export const isValidLocal = (local: string) => /^\d{4}-/.test(local) && !Number.isNaN(Date.parse(local))
+
 export const toIso = (local: string) => new Date(local).toISOString()

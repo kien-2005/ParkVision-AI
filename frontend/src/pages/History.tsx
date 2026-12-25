@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
-import { formatTime, toIso } from '../lib/format'
+import { formatTime, isValidLocal, toIso } from '../lib/format'
 import { STATUS_LABEL, type Camera, type HistoryRow, type Status } from '../lib/types'
 import { usePolling } from '../lib/usePolling'
 
@@ -14,8 +14,9 @@ export default function History() {
 
   const query = new URLSearchParams({ page: String(page) })
   if (filter.slotId) query.set('slotId', filter.slotId)
-  if (filter.from) query.set('from', toIso(filter.from))
-  if (filter.to) query.set('to', toIso(filter.to))
+  const badDate = [filter.from, filter.to].some((v) => v && !isValidLocal(v))
+  if (isValidLocal(filter.from)) query.set('from', toIso(filter.from))
+  if (isValidLocal(filter.to)) query.set('to', toIso(filter.to))
   const url = `/api/history?${query}`
   const history = usePolling(() => api<HistoryRow[]>(url), 10000, [url])
   const rows = history.data ?? []
@@ -37,9 +38,10 @@ export default function History() {
             ))}
           </select>
         </label>
-        <label>Từ<input type="datetime-local" value={filter.from} onChange={(e) => change('from', e.target.value)} /></label>
-        <label>Đến<input type="datetime-local" value={filter.to} onChange={(e) => change('to', e.target.value)} /></label>
+        <label>Từ<input type="datetime-local" max="9999-12-31T23:59" value={filter.from} onChange={(e) => change('from', e.target.value)} /></label>
+        <label>Đến<input type="datetime-local" max="9999-12-31T23:59" value={filter.to} onChange={(e) => change('to', e.target.value)} /></label>
       </div>
+      {badDate && <p role="alert" className="error">Ngày không hợp lệ</p>}
       {history.error && <p role="alert" className="error">{history.error}</p>}
       <table>
         <thead><tr><th>Thời gian</th><th>Ô</th><th>Trạng thái</th></tr></thead>

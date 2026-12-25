@@ -46,8 +46,8 @@ export default function Reports() {
             {lots.map((lot) => <option key={lot.id} value={lot.id}>{lot.name}</option>)}
           </select>
         </label>
-        <label>Từ<input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label>Đến<input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <label>Từ<input type="datetime-local" max="9999-12-31T23:59" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label>Đến<input type="datetime-local" max="9999-12-31T23:59" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <button onClick={show}>Xem báo cáo</button>
         <button onClick={download}>Tải CSV</button>
       </div>

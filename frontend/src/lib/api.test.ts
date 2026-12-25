@@ -41,3 +41,15 @@ test('lỗi không có message thì hiện mã', async () => {
   mockFetch({ 'GET /api/lots': [500, 'boom'] })
   await expect(api('/api/lots')).rejects.toMatchObject({ message: 'Lỗi 500' })
 })
+
+test('máy chủ treo không trả lời thì sau 10 giây báo mất kết nối', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort())
+  vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) =>
+    init?.signal?.aborted ? Promise.reject(new DOMException('quá giờ', 'TimeoutError')) : new Promise(() => {})))
+  await expect(Promise.race([
+    api('/api/status'),
+    new Promise((resolve) => setTimeout(() => resolve('vẫn treo'), 200)),
+  ])).rejects.toMatchObject({ message: 'Mất kết nối tới máy chủ' })
+  expect(timeout).toHaveBeenCalledWith(10000)
+  timeout.mockRestore()
+})

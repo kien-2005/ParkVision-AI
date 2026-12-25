@@ -16,7 +16,9 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
 
   let response: Response
   try {
-    response = await fetch(path, { ...init, headers })
+    // chỉ giới hạn yêu cầu đọc: để treo thì màn hình cứ giữ màu cũ
+    const signal = init.method && init.method !== 'GET' ? undefined : AbortSignal.timeout(10000)
+    response = await fetch(path, { ...init, headers, signal })
   } catch {
     throw new ApiError(0, 'Mất kết nối tới máy chủ')
   }
