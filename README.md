@@ -37,6 +37,17 @@ Gửi trạng thái lên backend: tạo bãi, khu vực, camera trên web rồi 
 .\.venv\Scripts\python main.py --server http://localhost:8080 --camera 1
 ```
 
+### Thêm bãi mẫu và cập nhật nhiều bãi cùng lúc
+
+Đặt `ADMIN_PASSWORD` và `INGEST_KEY` (lấy từ `.env`) vào biến môi trường, rồi trong `ai-service`:
+
+```
+./.venv/Scripts/python seed_lots.py     # tạo bãi Baia Mare, Deva, Bacau (chạy một lần)
+./.venv/Scripts/python live_lots.py     # cập nhật trạng thái ô của các bãi đó
+```
+
+Ba bãi này dùng YOLO (ô có khung xe thì tính là có xe) vì CNN chỉ được train trên bãi Penny.
+
 ## Theo dõi phương tiện
 
 Phát hiện và theo dõi xe (YOLO + ByteTrack), trạng thái chạy/dừng/đỗ, đếm xe qua vạch. Chạy trong `ai-service/`. Trọng số YOLO tự tải vào `models/` ở lần chạy đầu. Vạch đếm và vùng cấm đỗ ở `configs/scene.json` (toạ độ % khung hình).

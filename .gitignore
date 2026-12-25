@@ -11,3 +11,4 @@ __pycache__/
 backend/target/
 frontend/node_modules/
 frontend/dist/
+ai-service/configs/live_lots.json
