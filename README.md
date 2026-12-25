@@ -1,9 +1,11 @@
 # ParkVision AI
 
-Quản lý bãi đỗ xe: AI nhận diện ô trống / có xe từ video, backend lưu và thống kê. Phần web chưa làm.
+Quản lý bãi đỗ xe: AI nhận diện ô trống / có xe từ video, backend lưu và thống kê, web hiển thị.
+
+![Sơ đồ ô](docs/images/slot-map.jpg)
 
 ## Chuẩn bị
-- Java 21 trở lên, Docker Desktop, Python 3.15, GPU NVIDIA (không bắt buộc).
+- Node 24, Java 21 trở lên, Docker Desktop, Python 3.15, GPU NVIDIA (không bắt buộc).
 - Sao chép `.env.example` thành `.env` và điền 4 giá trị. `JWT_SECRET` cần ít nhất 32 ký tự.
 - Video và model không nằm trong git: đặt video ở `videos/parking.mp4`, model ở `ai-service/models/parking_cnn.pth` (cách train: `docs/accuracy.md`).
 
@@ -35,12 +37,26 @@ Gửi trạng thái lên backend: tạo bãi, khu vực, camera, rồi nạp ô 
 .\.venv\Scripts\python main.py --server http://localhost:8080 --camera 1
 ```
 
+## Web (cổng 5173)
+```powershell
+cd frontend; npm install
+```
+```powershell
+npm run dev
+```
+Mở http://localhost:5173 (backend phải đang chạy). Test: `npm test`.
+
+Vai trò: ADMIN làm mọi thứ (cả quản lý bãi, camera, tài khoản, vẽ ô); STAFF xem dashboard, sơ đồ, lịch sử, cảnh báo; MANAGER như STAFF, thêm báo cáo.
+
+Vẽ ô: trang "Bãi & camera" → "Vẽ ô". Chọn ảnh hoặc video trên máy làm ảnh nền (video không tải lên máy chủ), bấm từng góc ô, "Đóng ô", "Lưu". Vẽ lại một ô thì giữ lịch sử; xoá hoặc đổi mã ô thì mất lịch sử ô đó.
+
 ## API
 | Đường dẫn | Việc |
 |---|---|
 | `POST /api/auth/login` | lấy token (`Authorization: Bearer ...`, hạn 8 giờ) |
 | `/api/users` | tài khoản (ADMIN) |
 | `/api/lots`, `/api/lots/{id}/areas`, `/api/areas/{id}`, `/api/cameras`, `/api/cameras/{id}/slots` | cấu hình (ADMIN ghi, ai cũng đọc) |
+| `/api/cameras/{id}/snapshot` | ảnh nền JPEG của camera (ADMIN ghi) |
 | `GET /api/status?lotId=` | trạng thái và thống kê |
 | `GET /api/history?slotId=&from=&to=&page=` | lịch sử |
 | `GET /api/alerts?open=true` | cảnh báo |
