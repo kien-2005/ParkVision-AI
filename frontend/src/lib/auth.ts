@@ -15,5 +15,5 @@ export const clearSession = () => sessionStorage.removeItem(KEY)
 export function canSee(role: Role, path: string): boolean {
   if (role === 'ADMIN') return true
   if (path === '/reports') return role === 'MANAGER'
-  return ['/', '/map', '/history', '/alerts'].includes(path)
+  return ['/', '/video', '/map', '/history', '/alerts'].includes(path)
 }

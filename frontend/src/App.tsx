@@ -10,11 +10,13 @@ import Users from './pages/Users'
 import Reports from './pages/Reports'
 import Login from './pages/Login'
 import SlotMap from './pages/SlotMap'
+import Video from './pages/Video'
 
 type Page = { path: string; label?: string; element: ReactNode }
 
 const PAGES: Page[] = [
   { path: '/', label: 'Dashboard', element: <Dashboard /> },
+  { path: '/video', label: 'Video', element: <Video /> },
   { path: '/map', label: 'Sơ đồ ô', element: <SlotMap /> },
   { path: '/history', label: 'Lịch sử', element: <History /> },
   { path: '/alerts', label: 'Cảnh báo', element: <Alerts /> },
