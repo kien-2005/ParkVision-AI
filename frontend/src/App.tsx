@@ -1,7 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { canSee, clearSession, getSession, setSession, type Session } from './lib/auth'
+import Alerts from './pages/Alerts'
 import Dashboard from './pages/Dashboard'
+import History from './pages/History'
+import Reports from './pages/Reports'
 import Login from './pages/Login'
 import SlotMap from './pages/SlotMap'
 
@@ -10,6 +13,9 @@ type Page = { path: string; label?: string; element: ReactNode }
 const PAGES: Page[] = [
   { path: '/', label: 'Dashboard', element: <Dashboard /> },
   { path: '/map', label: 'Sơ đồ ô', element: <SlotMap /> },
+  { path: '/history', label: 'Lịch sử', element: <History /> },
+  { path: '/alerts', label: 'Cảnh báo', element: <Alerts /> },
+  { path: '/reports', label: 'Báo cáo', element: <Reports /> },
 ]
 
 export default function App() {
