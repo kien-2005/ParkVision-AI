@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../lib/api'
 import { formatTime, isValidLocal, toIso } from '../lib/format'
 import { STATUS_LABEL, type Camera, type HistoryRow, type Status } from '../lib/types'
+import { PageHeader } from '../components/ui'
 import { usePolling } from '../lib/usePolling'
 
 export default function History() {
@@ -28,7 +29,7 @@ export default function History() {
 
   return (
     <>
-      <h1>Lịch sử</h1>
+      <PageHeader title="Lịch sử" subtitle="Mỗi lần một ô đổi trạng thái" />
       <div className="row">
         <label>Ô
           <select value={filter.slotId} onChange={(e) => change('slotId', e.target.value)}>

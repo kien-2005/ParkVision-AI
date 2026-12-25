@@ -3,6 +3,7 @@ import SlotCanvas from '../components/SlotCanvas'
 import { api } from '../lib/api'
 import { count, merge } from '../lib/slots'
 import { STATUS_LABEL, type Camera, type Lot, type SlotConfig, type SlotStatus, type Status } from '../lib/types'
+import { PageHeader } from '../components/ui'
 import { usePolling } from '../lib/usePolling'
 import { useSnapshot } from '../lib/useSnapshot'
 
@@ -30,7 +31,7 @@ export default function SlotMap() {
 
   return (
     <>
-      <h1>Sơ đồ ô</h1>
+      <PageHeader title="Bãi đỗ" subtitle="Sơ đồ từng ô trên khung hình camera, cập nhật mỗi 3 giây" />
       <div className="row">
         <label>Bãi
           <select value={lotId ?? ''} onChange={(e) => setLot(Number(e.target.value))}>

@@ -68,6 +68,8 @@ Danh sách camera ở `configs/cameras.json` (video, ô đỗ nếu có, vạch 
 Độ chính xác: `docs/accuracy.md`. Ultralytics dùng giấy phép AGPL-3.0.
 
 ## Web (cổng 5173)
+
+React + TypeScript, Tailwind CSS, thành phần kiểu shadcn/ui, Lucide, Recharts, Framer Motion. Mục nào ghi "Dữ liệu mẫu" là số giả lập (`frontend/src/lib/mock.ts`), chờ backend lưu dữ liệu xe.
 ```powershell
 cd frontend; npm install
 ```

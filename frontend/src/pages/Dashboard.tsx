@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { api } from '../lib/api'
 import { count } from '../lib/slots'
 import type { Alert, Area, Camera, Lot, Status } from '../lib/types'
+import { Activity, ArrowDownToLine, ArrowUpFromLine, Car, CircleCheck, CircleParking, CircleHelp, TriangleAlert } from 'lucide-react'
+import { FlowChart, KindChart } from '../components/charts'
+import { Card, CardTitle, MockBadge, PageHeader, StatCard } from '../components/ui'
+import { loadAi } from '../lib/ai'
 import { usePolling } from '../lib/usePolling'
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`
@@ -19,6 +23,12 @@ export default function Dashboard() {
     return { lots, status, alerts, cameras, areas: areas.flat() }
   }, 3000, [lotId])
 
+  const ai = usePolling(loadAi, 3000, []).data
+  const live = ai?.ok ? ai.status : undefined
+  const camera = ai?.cameras.find((c) => c.id === ai.camera)?.name
+  const vehicles = live?.list?.length
+  const flow = Object.values(live?.totals ?? {}).reduce((sum, t) => ({ in: sum.in + t.in, out: sum.out + t.out }), { in: 0, out: 0 })
+  const fromAi = live ? `Camera ${camera}` : 'AI chưa chạy'
   const totals = count(data?.status.slots ?? [])
   const openAlerts = data?.alerts.filter((alert) =>
     !lotId || data.cameras.find((c) => c.id === alert.cameraId)?.lotId === lotId).length ?? 0
@@ -26,25 +36,42 @@ export default function Dashboard() {
 
   return (
     <>
-      <h1>Dashboard</h1>
-      <div className="row">
-        <label>Bãi
+      <PageHeader title="Dashboard" subtitle="Tổng quan bãi đỗ xe theo thời gian thực">
+        <label className="flex items-center gap-2 text-muted">Bãi
           <select value={lotId ?? ''} onChange={(e) => setLot(Number(e.target.value) || undefined)}>
             <option value="">Tất cả</option>
             {data?.lots.map((lot) => <option key={lot.id} value={lot.id}>{lot.name}</option>)}
           </select>
         </label>
+      </PageHeader>
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Xe đang thấy" value={vehicles ?? '—'} hint={fromAi} icon={Car} />
+        <StatCard label="Xe qua vạch (vào)" value={live ? flow.in : '—'} hint={fromAi} icon={ArrowDownToLine} tone="text-flow-in" />
+        <StatCard label="Xe qua vạch (ra)" value={live ? flow.out : '—'} hint={fromAi} icon={ArrowUpFromLine} tone="text-flow-out" />
+        <StatCard label="Cảnh báo đang mở" value={data ? openAlerts : '—'} icon={TriangleAlert} tone="text-warn" />
       </div>
       {error && <p role="alert" className="error">Mất kết nối: {error}. Số liệu bên dưới là số cũ.</p>}
       {data && (
         <div className={error ? 'stale' : undefined}>
-          <div className="stats">
-            <div className="card">Tổng số ô<b>{totals.total}</b></div>
-            <div className="card">Trống<b>{totals.empty}</b></div>
-            <div className="card">Có xe<b>{totals.occupied}</b></div>
-            <div className="card">Không rõ<b>{totals.unknown}</b></div>
-            <div className="card">Tỷ lệ lấp đầy<b>{percent(totals.rate)}</b></div>
-            <div className="card">Cảnh báo đang mở<b>{openAlerts}</b></div>
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label="Tổng số ô" value={totals.total} hint={totals.unknown ? `${totals.unknown} ô không rõ` : undefined}
+              icon={totals.unknown ? CircleHelp : CircleParking} />
+            <StatCard label="Ô đang có xe" value={totals.occupied} icon={Car} tone="text-occupied" />
+            <StatCard label="Ô còn trống" value={totals.empty} icon={CircleCheck} tone="text-empty" />
+            <StatCard label="Tỷ lệ lấp đầy" value={percent(totals.rate)} icon={Activity} hint={
+              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-panel2">
+                <span className="block h-full rounded-full bg-gradient-to-r from-cyan to-blue" style={{ width: percent(totals.rate) }} />
+              </span>} />
+          </div>
+          <div className="mb-4 grid gap-4 xl:grid-cols-3">
+            <Card className="xl:col-span-2">
+              <CardTitle extra={<MockBadge />}>Lưu lượng xe vào ra theo giờ</CardTitle>
+              <FlowChart />
+            </Card>
+            <Card>
+              <CardTitle extra={<MockBadge />}>Loại phương tiện</CardTitle>
+              <KindChart />
+            </Card>
           </div>
           <table>
             <thead><tr><th>Bãi</th><th>Khu vực</th><th>Tổng</th><th>Trống</th><th>Có xe</th><th>Lấp đầy</th></tr></thead>

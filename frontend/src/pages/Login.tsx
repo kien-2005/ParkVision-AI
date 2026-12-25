@@ -1,3 +1,4 @@
+import { ScanEye } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { api, send } from '../lib/api'
 import type { Role, Session } from '../lib/auth'
@@ -19,12 +20,20 @@ export default function Login({ onLogin }: { onLogin: (session: Session) => void
   }
 
   return (
-    <form className="card login" onSubmit={submit}>
-      <h1>ParkVision AI</h1>
-      <label>Tên đăng nhập<input name="username" autoComplete="username" required /></label>
-      <label>Mật khẩu<input name="password" type="password" autoComplete="current-password" required /></label>
-      {error && <p role="alert" className="error">{error}</p>}
-      <button>Đăng nhập</button>
-    </form>
+    <div className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,#12305c_0%,transparent_60%)] p-4">
+      <form className="grid w-full max-w-sm gap-4 rounded-2xl border border-line bg-panel/90 p-7 shadow-2xl shadow-black/40" onSubmit={submit}>
+        <div className="grid justify-items-center gap-2 text-center">
+          <span className="grid size-12 place-items-center rounded-xl bg-gradient-to-br from-cyan to-blue text-bg">
+            <ScanEye className="size-7" aria-hidden />
+          </span>
+          <h1 className="mb-0">ParkVision AI</h1>
+          <p className="text-muted">Giám sát và quản lý bãi đỗ xe thông minh</p>
+        </div>
+        <label className="grid gap-1.5 text-muted">Tên đăng nhập<input name="username" autoComplete="username" required /></label>
+        <label className="grid gap-1.5 text-muted">Mật khẩu<input name="password" type="password" autoComplete="current-password" required /></label>
+        {error && <p role="alert" className="error">{error}</p>}
+        <button className="primary py-2.5">Đăng nhập</button>
+      </form>
+    </div>
   )
 }

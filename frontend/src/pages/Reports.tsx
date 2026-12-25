@@ -3,6 +3,9 @@ import { api, apiBlob } from '../lib/api'
 import { formatTime, toIso, toLocalInput } from '../lib/format'
 import { rangeError } from '../lib/report'
 import type { Lot } from '../lib/types'
+import { Download } from 'lucide-react'
+import { FlowChart, KindChart, OccupancyChart } from '../components/charts'
+import { Card, CardTitle, MockBadge, PageHeader } from '../components/ui'
 import { usePolling } from '../lib/usePolling'
 
 type Hour = { hour: string; occupancyRate: number }
@@ -39,7 +42,7 @@ export default function Reports() {
 
   return (
     <>
-      <h1>Báo cáo lấp đầy theo giờ</h1>
+      <PageHeader title="Phân tích & báo cáo" subtitle="Tỷ lệ lấp đầy theo giờ (tối đa 31 ngày) và lưu lượng xe" />
       <div className="row">
         <label>Bãi
           <select value={lotId ?? ''} onChange={(e) => { setLot(Number(e.target.value)); setHours(undefined) }}>
@@ -48,20 +51,23 @@ export default function Reports() {
         </label>
         <label>Từ<input type="datetime-local" max="9999-12-31T23:59" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label>Đến<input type="datetime-local" max="9999-12-31T23:59" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        <button onClick={show}>Xem báo cáo</button>
-        <button onClick={download}>Tải CSV</button>
+        <button className="primary" onClick={show}>Xem báo cáo</button>
+        <button className="flex items-center gap-2" onClick={download}><Download className="size-4" aria-hidden />Tải CSV</button>
+        {[['24 giờ', 1], ['7 ngày', 7], ['30 ngày', 30]].map(([label, days]) => (
+          <button key={label} onClick={() => {
+            setFrom(toLocalInput(new Date(Date.now() - Number(days) * 24 * 3600 * 1000)))
+            setTo(toLocalInput(new Date()))
+          }}>{label}</button>
+        ))}
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       {hours?.length === 0 && <p>Chưa có dữ liệu</p>}
       {!!hours?.length && (
         <>
-          <svg className="chart card" viewBox={`0 0 ${hours.length} 100`} preserveAspectRatio="none">
-            {hours.map((h, i) => (
-              <rect key={h.hour} x={i + 0.1} width={0.8} y={100 - h.occupancyRate * 100} height={h.occupancyRate * 100}>
-                <title>{formatTime(h.hour)}: {Math.round(h.occupancyRate * 100)}%</title>
-              </rect>
-            ))}
-          </svg>
+          <Card className="mb-4">
+            <CardTitle>Tỷ lệ lấp đầy</CardTitle>
+            <OccupancyChart data={hours.map((h) => ({ time: formatTime(h.hour).slice(0, 5) + ' ' + formatTime(h.hour).slice(11, 16), percent: Math.round(h.occupancyRate * 100) }))} />
+          </Card>
           <table>
             <thead><tr><th>Giờ</th><th>Tỷ lệ lấp đầy</th></tr></thead>
             <tbody>
@@ -72,6 +78,16 @@ export default function Reports() {
           </table>
         </>
       )}
+      <div className="mt-6 grid gap-4 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
+          <CardTitle extra={<MockBadge />}>Lưu lượng xe vào ra</CardTitle>
+          <FlowChart />
+        </Card>
+        <Card>
+          <CardTitle extra={<MockBadge />}>Loại phương tiện</CardTitle>
+          <KindChart />
+        </Card>
+      </div>
     </>
   )
 }

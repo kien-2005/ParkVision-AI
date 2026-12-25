@@ -105,3 +105,11 @@ def test_worker_switches_camera_in_the_same_thread(monkeypatch):
     assert opened[0][0].endswith("a.mp4") and opened[1][0].endswith("b.mp4")
     assert opened[1][1] is None  # camera chua ve o thi khong dung o cua camera khac
     assert len(threads) == 1
+
+
+def test_vehicle_list_for_the_tracking_page():
+    from motion import Vehicle
+    from service import vehicle_list
+
+    v = Vehicle(7, "bus", (0, 0, 1, 1), "stopped", 4.26, [], first_seen=10, last_seen=22.04)
+    assert vehicle_list([v]) == [{"id": 7, "kind": "bus", "state": "stopped", "still_s": 4.3, "seen_s": 12.0}]

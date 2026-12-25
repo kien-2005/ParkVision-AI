@@ -90,6 +90,11 @@ def summarize(vehicles) -> dict:
     return counts
 
 
+def vehicle_list(vehicles) -> list:
+    return [{"id": v.track_id, "kind": v.kind, "state": v.state, "still_s": round(v.still_s, 1),
+             "seen_s": round(v.last_seen - v.first_seen, 1)} for v in vehicles]
+
+
 def run(state: LiveState, capture, fps, pipeline):
     """Lap video theo toc do that; xu ly khong kip thi bo khung."""
     import cv2
@@ -114,7 +119,7 @@ def run(state: LiveState, capture, fps, pipeline):
         index += 1
         draw(frame, result, pipeline.slots, pipeline.scene, pipeline.counter.totals)
         ok, jpeg = cv2.imencode(".jpg", cv2.resize(frame, (1280, frame.shape[0] * 1280 // frame.shape[1])))
-        state.set(jpeg.tobytes(), {"vehicles": summarize(result.vehicles),
+        state.set(jpeg.tobytes(), {"vehicles": summarize(result.vehicles), "list": vehicle_list(result.vehicles),
                                    "totals": pipeline.counter.totals, "slots": result.slot_states})
 
 
