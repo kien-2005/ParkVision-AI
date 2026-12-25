@@ -37,6 +37,34 @@ Gửi trạng thái lên backend: tạo bãi, khu vực, camera trên web rồi 
 .\.venv\Scripts\python main.py --server http://localhost:8080 --camera 1
 ```
 
+## Theo dõi phương tiện
+
+Phát hiện và theo dõi xe (YOLO + ByteTrack), trạng thái chạy/dừng/đỗ, đếm xe qua vạch. Chạy trong `ai-service/`. Trọng số YOLO tự tải vào `models/` ở lần chạy đầu. Vạch đếm và vùng cấm đỗ ở `configs/scene.json` (toạ độ % khung hình).
+
+Cài thêm (`torch` và `torchvision` phải cùng bản CUDA):
+
+```powershell
+./.venv/Scripts/python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+```
+
+```powershell
+./.venv/Scripts/python -m pip install -r requirements.txt
+```
+
+Xuất video có khung xe và ID (`outputs/tracked.mp4`, `outputs/tracks.json`):
+
+```powershell
+./.venv/Scripts/python track.py --video ../videos/parking.mp4
+```
+
+Xem trực tiếp tại http://127.0.0.1:8000/stream (số liệu ở `/status`):
+
+```powershell
+./.venv/Scripts/python service.py --video ../videos/parking.mp4
+```
+
+Độ chính xác: `docs/accuracy.md`. Ultralytics dùng giấy phép AGPL-3.0.
+
 ## Web (cổng 5173)
 ```powershell
 cd frontend; npm install
