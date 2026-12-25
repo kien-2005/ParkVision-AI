@@ -2,3 +2,8 @@ torch
 opencv-python
 numpy
 pytest
+torchvision
+ultralytics
+lap
+fastapi
+uvicorn

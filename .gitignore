@@ -1,6 +1,7 @@
 videos/
 OpenPK/
 *.pth
+*.pt
 ai-service/data/
 ai-service/outputs/
 .venv/
