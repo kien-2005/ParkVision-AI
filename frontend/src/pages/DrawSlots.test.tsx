@@ -52,3 +52,67 @@ test('bỏ ô thì hỏi xác nhận nêu mã; từ chối thì không lưu, đ�
   await vi.waitFor(() => expect(puts()).toHaveLength(1))
   expect(JSON.parse(String(puts()[0][1]?.body))).toEqual({ areaId: 5, slots: [{ id: 'S01', polygon }] })
 })
+
+const rename = async (row: number, code: string) => {
+  await userEvent.clear(screen.getByLabelText(`Mã ô ${row}`))
+  await userEvent.type(screen.getByLabelText(`Mã ô ${row}`), code)
+}
+
+test('đổi chéo mã hai ô thì không lưu (tránh lẫn lịch sử)', async () => {
+  const puts = await open(5)
+  await rename(1, 'S02')
+  await rename(2, 'S01')
+  await save()
+  expect(screen.getByRole('alert').textContent).toContain('S02, S01')
+  expect(puts()).toHaveLength(0)
+})
+
+test('xoá một ô rồi đánh lại mã ô sau thành mã đó thì không lưu', async () => {
+  const puts = await open(5)
+  await userEvent.click(screen.getByRole('button', { name: 'Xoá S01' }))
+  await rename(1, 'S01')
+  await save()
+  expect(screen.getByRole('alert').textContent).toContain('S01')
+  expect(puts()).toHaveLength(0)
+})
+
+test('còn hình đang vẽ dở thì không lưu', async () => {
+  const puts = await open(5)
+  await userEvent.click(screen.getByTestId('canvas'))
+  await save()
+  expect(screen.getByRole('alert').textContent).toContain('đang vẽ dở')
+  expect(puts()).toHaveLength(0)
+})
+
+test('"Đã lưu" mất khi sửa tiếp, và rời trang lúc chưa lưu phải xác nhận', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  await open(5)
+  await save()
+  expect((await screen.findByRole('status')).textContent).toContain('Khởi động lại AI')
+  const back = screen.getByRole('link', { name: /Bãi & camera/ })
+  await userEvent.click(back)
+  expect(confirm).not.toHaveBeenCalled() // không có gì để mất
+})
+
+test('sửa xong chưa lưu mà bấm rời trang thì bị chặn', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  await open(5)
+  await save()
+  await screen.findByRole('status')
+  await rename(1, 'A1')
+  expect(screen.queryByRole('status')).toBeNull()
+  await userEvent.click(screen.getByRole('link', { name: /Bãi & camera/ }))
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(screen.getByLabelText('Mã ô 1')).toBeTruthy()
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+})
+
+test('gõ mã trùng tạm thời không sinh ô ma trên ảnh', async () => {
+  await open(5)
+  await rename(1, 'S02')
+  await userEvent.type(screen.getByLabelText('Mã ô 1'), '1')
+  const labels = [...screen.getByTestId('canvas').querySelectorAll('.slot-label')].map((e) => e.textContent)
+  expect(labels).toEqual(['S021', 'S02'])
+})

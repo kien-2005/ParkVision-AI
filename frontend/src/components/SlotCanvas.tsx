@@ -17,13 +17,13 @@ export default function SlotCanvas({ image, slots, points, onClick }: Props) {
     <div className="canvas" data-testid="canvas" onClick={onClick}>
       {image ? <img src={image} alt="Khung hình camera" draggable={false} /> : <div className="blank" />}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-        {slots.map((slot) => (
-          <polygon key={slot.code} className={slot.status} points={slot.polygon.join(' ')} />
+        {slots.map((slot, i) => (
+          <polygon key={i} className={slot.status} points={slot.polygon.join(' ')} />
         ))}
       </svg>
       {points?.map(([x, y], i) => <i key={i} className="point" style={{ left: `${x}%`, top: `${y}%` }} />)}
-      {slots.filter((slot) => slot.code).map((slot) => (
-        <span key={slot.code} className="slot-label"
+      {slots.filter((slot) => slot.code).map((slot, i) => (
+        <span key={i} className="slot-label"
           style={{ left: `${center(slot.polygon, 0)}%`, top: `${center(slot.polygon, 1)}%` }}>
           {slot.code}
         </span>

@@ -44,7 +44,7 @@ export default function App() {
         {pages.map((page) => page.label && <NavLink key={page.path} to={page.path} end>{page.label}</NavLink>)}
         <span className="spacer" />
         <span>{session.username} ({session.role})</span>
-        <button onClick={() => { clearSession(); update(null) }}>Đăng xuất</button>
+        <button data-leave onClick={() => { clearSession(); update(null) }}>Đăng xuất</button>
       </nav>
       <main>
         <Routes>
