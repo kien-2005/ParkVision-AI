@@ -43,5 +43,5 @@ def draw(frame, result, slots, scene, totals) -> None:
         count = totals[line.id]
         _text(frame, f"{line.id} vao {count['in']} ra {count['out']}", (x, y - 8), (0, 255, 255), 0.7)
     empty = sum(1 for s in result.slot_states.values() if s == 0)
-    _text(frame, f"Xe: {len(result.vehicles)}  O trong: {empty}/{len(result.slot_states)}",
-          (10, 90), (255, 255, 255), 0.8)
+    free = f"  O trong: {empty}/{len(result.slot_states)}" if result.slot_states else ""
+    _text(frame, f"Xe: {len(result.vehicles)}{free}", (10, 90), (255, 255, 255), 0.8)

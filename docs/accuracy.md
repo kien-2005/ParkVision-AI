@@ -48,6 +48,8 @@ Video `suceava_seq01.mp4` (5 phút), so với 756 vệt xe đã kiểm tra của
 
 Cả 5 phút, `yolo11n` đếm 112 xuống, 67 lên (chưa đối chiếu tay).
 
+**Sau khi sửa theo rà soát** (một xe một khung, giữ ID khi bị che 5 giây), `yolo11n` cả 5 phút: recall 0.864, đổi ID **12** lần, chạy/đứng 0.960, precision 0.324, 30 giây đầu đếm 17/6, cả video đếm 109/66. Tốc độ 11.4 khung/giây khi máy còn chạy dịch vụ video. Bảng trên là số trước khi sửa.
+
 Cách đếm tay: ghép dải điểm ảnh tại vạch của 750 khung thành một ảnh, rồi đếm số xe trong ảnh. Chỉ đối chiếu tổng, chưa đối chiếu từng xe.
 
 Chạy lại (trong `ai-service/`):
@@ -58,7 +60,8 @@ python evaluate_tracks.py
 
 ### Giới hạn
 - **Precision không phản ánh đúng:** nhãn OpenPK chỉ có khoảng 11.5 xe mỗi khung trong khi máy thấy khoảng 30; nhiều xe thật (trong bãi, ở xa) không được gán nhãn.
-- Có báo nhầm thật: toà nhà đỏ và biển quảng cáo có hình ô tô đôi lúc bị nhận là xe.
+- Có báo nhầm thật: toà nhà đỏ bị nhận là xe tải trong mọi khung hình (số xe luôn dư ít nhất 1); biển quảng cáo có hình ô tô đôi lúc bị nhận là xe.
+- Các camera khác (Bacau, Deva, Vaslui, Targu Mures, Baia Mare) chưa đo độ chính xác.
 - Xe chạy nhanh vào hình từ mép dưới đôi lúc có khung to hơn xe (khung dự đoán của ByteTrack).
 - `recall_large` (xe cao từ 3% khung hình) bằng recall chung: 0.864.
 - Chỉ đo một video ban ngày. Chưa đo ban đêm, mưa, camera khác.

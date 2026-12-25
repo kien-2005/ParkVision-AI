@@ -1,0 +1,39 @@
+[
+  {
+    "id": "suceava",
+    "name": "Suceava - bãi Penny",
+    "video": "videos/parking.mp4",
+    "slots": "configs/parking_slots.json",
+    "scene": "configs/scene.json"
+  },
+  {
+    "id": "bacau",
+    "name": "Bacau",
+    "video": "videos/extension_2026/bacau/bacau_seq01.mp4",
+    "scene": "configs/scenes/bacau.json"
+  },
+  {
+    "id": "deva",
+    "name": "Deva",
+    "video": "videos/extension_2026/deva/deva_seq01.mp4",
+    "scene": "configs/scenes/deva.json"
+  },
+  {
+    "id": "vaslui",
+    "name": "Vaslui",
+    "video": "videos/extension_2026/vaslui/vaslui_seq01.mp4",
+    "scene": "configs/scenes/vaslui.json"
+  },
+  {
+    "id": "targu_mures",
+    "name": "Targu Mures",
+    "video": "videos/extension_2026/targu_mures/targu_mures_seq01.mp4",
+    "scene": "configs/scenes/targu_mures.json"
+  },
+  {
+    "id": "baia_mare",
+    "name": "Baia Mare",
+    "video": "videos/extension_2026/baia_mare/baia_mare_seq01.mp4",
+    "scene": "configs/scenes/baia_mare.json"
+  }
+]

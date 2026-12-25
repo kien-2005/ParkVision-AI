@@ -1,12 +1,14 @@
 """Xem ket qua phan tich truc tiep tai may AI: python service.py  ->  http://127.0.0.1:8000/stream"""
 import argparse
+import json
 import threading
 import time
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 
-from track import add_arguments, open_pipeline  # them src vao sys.path
+from track import ROOT, add_arguments, open_pipeline  # them src vao sys.path
 
 STALE_S = 10
 
@@ -14,8 +16,9 @@ STALE_S = 10
 class LiveState:
     """Khung hinh va so lieu moi nhat, mot luong ghi, nhieu nguoi doc."""
 
-    def __init__(self):
+    def __init__(self, camera=None):
         self.changed = threading.Condition()
+        self.wanted = self.camera = camera  # nguoi xem chon / dang xu ly
         self.jpeg, self.status, self.at, self.number = b"", {}, None, 0
 
     def set(self, jpeg: bytes, status: dict):
@@ -23,6 +26,19 @@ class LiveState:
             self.jpeg, self.status, self.at = jpeg, status, time.monotonic()
             self.number += 1
             self.changed.notify_all()
+
+    def select(self, camera: str):
+        with self.changed:
+            if camera != self.wanted:
+                self.wanted, self.at, self.status = camera, None, {}
+                self.changed.notify_all()
+
+    def wait_for_change(self, camera):
+        with self.changed:
+            self.changed.wait_for(lambda: self.wanted != camera)
+
+    def loading(self) -> bool:
+        return self.at is None and self.wanted is not None
 
     def ok(self) -> bool:
         return self.at is not None and time.monotonic() - self.at < STALE_S
@@ -37,12 +53,23 @@ class LiveState:
             yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpeg + b"\r\n"
 
 
-def create_app(state: LiveState) -> FastAPI:
+def create_app(state: LiveState, cameras=None) -> FastAPI:
     app = FastAPI(title="ParkVision AI")
 
     @app.get("/health")
     def health():
-        return {"ok": state.ok()}
+        return {"ok": state.ok(), "loading": state.loading(), "camera": state.wanted}
+
+    @app.get("/cameras")
+    def list_cameras():
+        return {"cameras": [{"id": c["id"], "name": c["name"]} for c in (cameras or {}).values()],
+                "selected": state.wanted}
+
+    @app.post("/cameras/{camera}/select", status_code=204)
+    def select(camera: str):
+        if camera not in (cameras or {}):
+            raise HTTPException(404, "Khong co camera nay")
+        state.select(camera)
 
     @app.get("/status")
     def status():
@@ -70,7 +97,7 @@ def run(state: LiveState, capture, fps, pipeline):
     from overlay import draw
 
     start, index = time.monotonic(), 0
-    while True:
+    while state.wanted == state.camera:  # doi camera thi tra ve cho start_worker
         behind = int((time.monotonic() - start) * fps) - index
         time.sleep(max(0.0, -behind / fps))
         for _ in range(max(0, behind)):
@@ -91,19 +118,42 @@ def run(state: LiveState, capture, fps, pipeline):
                                    "totals": pipeline.counter.totals, "slots": result.slot_states})
 
 
-def start_worker(state: LiveState, args):
+def load_cameras(path) -> dict:
+    return {c["id"]: c for c in json.loads(Path(path).read_text(encoding="utf-8"))}
+
+
+def camera_args(args, camera: dict):
+    """Tham so cho mot camera; duong dan video tinh tu goc du an."""
+    slots = camera.get("slots")
+    return argparse.Namespace(**{**vars(args), "video": str(ROOT.parent / camera["video"]),
+                                 "slots": str(ROOT / slots) if slots else None,
+                                 "scene": str(ROOT / camera["scene"])})
+
+
+def start_worker(state: LiveState, args, cameras=None):
     """Nap model va xu ly trong cung mot luong (nap luong nay, chay luong khac thi torch sap)."""
     opened, errors = threading.Event(), []
 
     def work():
-        try:
-            capture, fps, _, pipeline = open_pipeline(args)
-        except Exception as error:  # bao lai cho luong goi
-            errors.append(error)
-            return
-        finally:
+        while True:
+            camera = state.wanted
+            try:
+                made = open_pipeline(camera_args(args, cameras[camera]) if cameras else args)
+            except Exception as error:  # bao lai cho luong goi
+                if not opened.is_set():
+                    errors.append(error)
+                    opened.set()
+                    return
+                print(f"Loi mo camera {camera}: {error}", flush=True)
+                state.wait_for_change(camera)
+                continue
+            capture, fps, _, pipeline = made
+            state.camera = camera
             opened.set()
-        run(state, capture, fps, pipeline)
+            run(state, capture, fps, pipeline)
+            state.wait_for_change(camera)
+            if hasattr(capture, "release"):
+                capture.release()
 
     threading.Thread(target=work, daemon=True).start()
     opened.wait()
@@ -116,14 +166,17 @@ def main():
 
     parser = argparse.ArgumentParser()
     add_arguments(parser)
+    parser.add_argument("--cameras", default=str(ROOT / "configs" / "cameras.json"))
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
-    state = LiveState()
     try:
-        start_worker(state, args)
+        cameras = load_cameras(args.cameras)
+        state = LiveState(next(iter(cameras)))
+        start_worker(state, args, cameras)
     except (RuntimeError, ValueError, OSError) as error:
         raise SystemExit(f"Loi: {error}")
-    uvicorn.run(create_app(state), host="127.0.0.1", port=args.port, log_level="warning")
+    uvicorn.run(create_app(state, cameras), host="127.0.0.1", port=args.port, log_level="warning",
+                timeout_graceful_shutdown=2)
 
 
 if __name__ == "__main__":

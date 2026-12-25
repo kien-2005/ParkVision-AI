@@ -32,9 +32,9 @@ def open_pipeline(args):
     if not capture.isOpened():
         raise FileNotFoundError(f"Khong mo duoc video: {args.video}")
     size = (int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)), int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT)))
-    slots = load_slots(args.slots)
+    slots = load_slots(args.slots) if args.slots else []  # camera chua ve o
     scene = load_scene(args.scene)
-    pipeline = Pipeline(Tracker(args.weights), slots, Classifier(args.model), scene, *size)
+    pipeline = Pipeline(Tracker(args.weights), slots, Classifier(args.model) if slots else None, scene, *size)
     return capture, capture.get(cv2.CAP_PROP_FPS) or 25, size, pipeline
 
 

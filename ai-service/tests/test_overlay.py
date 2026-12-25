@@ -25,3 +25,12 @@ def test_text_sits_on_a_solid_background():
 def test_count_label_stays_on_top_of_vehicles():
     car = Vehicle(1, "car", (60, 190, 250, 260), "stopped", 5)
     assert np.array_equal(render([car])[176:192, 62:200], render([])[176:192, 62:200])
+
+
+def test_no_slot_counter_on_cameras_without_slots(monkeypatch):
+    import overlay
+
+    texts = []
+    monkeypatch.setattr(overlay, "_text", lambda frame, text, *a, **k: texts.append(text))
+    render([])
+    assert "Xe: 0" in texts and not any("O trong" in t for t in texts)

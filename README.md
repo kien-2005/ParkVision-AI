@@ -60,8 +60,10 @@ Xuất video có khung xe và ID (`outputs/tracked.mp4`, `outputs/tracks.json`):
 Xem trực tiếp tại http://127.0.0.1:8000/stream (số liệu ở `/status`):
 
 ```powershell
-./.venv/Scripts/python service.py --video ../videos/parking.mp4
+./.venv/Scripts/python service.py
 ```
+
+Danh sách camera ở `configs/cameras.json` (video, ô đỗ nếu có, vạch đếm). Trang **Video** trên web cho chọn camera; AI chỉ phân tích camera đang chọn, mọi người xem chung một lựa chọn. Các video ngoài `parking.mp4` nằm trong `videos/extension_2026/` và không có trong git.
 
 Độ chính xác: `docs/accuracy.md`. Ultralytics dùng giấy phép AGPL-3.0.
 
