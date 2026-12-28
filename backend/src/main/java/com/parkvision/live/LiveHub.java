@@ -1,5 +1,6 @@
 package com.parkvision.live;
 
+import com.parkvision.auth.LotAccess;
 import com.parkvision.user.UserRepository;
 import java.io.IOException;
 import java.time.Instant;
@@ -34,7 +35,10 @@ public class LiveHub extends AbstractWebSocketHandler {
     private final UserRepository users;
     private final JsonMapper json;
 
-    LiveHub(JwtDecoder jwt, UserRepository users, JsonMapper json) {
+    private final LotAccess access;
+
+    LiveHub(JwtDecoder jwt, UserRepository users, JsonMapper json, LotAccess access) {
+        this.access = access;
         this.jwt = jwt;
         this.users = users;
         this.json = json;
@@ -47,7 +51,7 @@ public class LiveHub extends AbstractWebSocketHandler {
             Jwt token = jwt.decode(hello.path("token").asString());
             long userId = Long.parseLong(token.getSubject());
             long cameraId = hello.path("cameraId").asLong();
-            if (!users.existsById(userId) || cameraId <= 0) {
+            if (!users.existsById(userId) || cameraId <= 0 || !access.canWatch(userId, cameraId)) {
                 throw new JwtException("khong hop le");
             }
             // nguoi xem cham thi bo tin cu, khong lam nghen AI
@@ -95,7 +99,7 @@ public class LiveHub extends AbstractWebSocketHandler {
     @Scheduled(fixedDelay = 10_000)
     void dropExpired() {
         viewers.values().stream()
-                .filter(v -> v.expires().isBefore(Instant.now()) || !users.existsById(v.userId()))
+                .filter(v -> v.expires().isBefore(Instant.now()) || !access.canWatch(v.userId(), v.cameraId()))
                 .forEach(v -> close(v, CloseStatus.POLICY_VIOLATION));
     }
 

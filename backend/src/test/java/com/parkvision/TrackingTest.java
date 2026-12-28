@@ -32,6 +32,7 @@ class TrackingTest extends IntegrationTest {
         jdbc.execute("insert into slots (area_id, camera_id, code, polygon, status) values "
                 + "(1, 1, 'S01', '[[0,0],[1,0],[1,1]]', 'EMPTY')");
         saveScene(admin, SCENE).andExpect(status().isOk());
+        assignAllLots();
     }
 
     @Test

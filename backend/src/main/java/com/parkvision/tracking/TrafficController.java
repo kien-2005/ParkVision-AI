@@ -1,5 +1,6 @@
 package com.parkvision.tracking;
 
+import com.parkvision.auth.LotAccess;
 import static com.parkvision.common.ApiErrors.badRequest;
 
 import java.sql.Timestamp;
@@ -28,7 +29,10 @@ class TrafficController {
 
     private final JdbcTemplate jdbc;
 
-    TrafficController(JdbcTemplate jdbc) {
+    private final LotAccess access;
+
+    TrafficController(JdbcTemplate jdbc, LotAccess access) {
+        this.access = access;
         this.jdbc = jdbc;
     }
 
@@ -40,6 +44,8 @@ class TrafficController {
         }
         List<Object> args = new ArrayList<>(List.of(Timestamp.from(from), Timestamp.from(to)));
         String where = " from crossing_events e join cameras c on c.id = e.camera_id where e.at >= ? and e.at < ?";
+        String mine = " and c.lot_id in " + access.sqlLots();
+        where += mine;
         if (lotId != null) {
             where += " and c.lot_id = ?";
             args.add(lotId);
@@ -52,7 +58,7 @@ class TrafficController {
                 (row, i) -> new Kind(row.getString(1), row.getLong(2)), args.toArray());
         String parked = " from tracked_vehicles v join cameras c on c.id = v.camera_id "
                 + "where v.max_still_s >= 60 and v.last_seen >= ? and v.first_seen < ?"
-                + (lotId != null ? " and c.lot_id = ?" : "");
+                + mine + (lotId != null ? " and c.lot_id = ?" : "");
         Stops stops = jdbc.queryForObject("select count(*), coalesce(avg(v.max_still_s), 0)" + parked,
                 (row, i) -> new Stops(row.getLong(1), row.getDouble(2)), args.toArray());
         return new Traffic(hours, kinds, stops);

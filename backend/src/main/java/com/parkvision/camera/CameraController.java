@@ -1,5 +1,6 @@
 package com.parkvision.camera;
 
+import com.parkvision.auth.LotAccess;
 import static com.parkvision.common.ApiErrors.badRequest;
 import static com.parkvision.common.ApiErrors.notFound;
 
@@ -27,7 +28,10 @@ class CameraController {
     private final SlotRepository slots;
     private final AreaRepository areas;
 
-    CameraController(CameraRepository cameras, SlotRepository slots, AreaRepository areas) {
+    private final LotAccess access;
+
+    CameraController(CameraRepository cameras, SlotRepository slots, AreaRepository areas, LotAccess access) {
+        this.access = access;
         this.cameras = cameras;
         this.slots = slots;
         this.areas = areas;
@@ -35,13 +39,15 @@ class CameraController {
 
     @GetMapping
     List<Camera> list() {
-        return cameras.findAll();
+        var mine = access.lots();
+        return cameras.findAll().stream().filter(c -> mine.contains(c.lotId)).toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Camera create(@Valid @RequestBody Camera body) {
         body.id = null;
+        access.require(body.lotId);
         return cameras.save(body);
     }
 
@@ -49,6 +55,7 @@ class CameraController {
     @Transactional
     Camera update(@PathVariable long id, @Valid @RequestBody Camera body) {
         Camera camera = find(id);
+        access.require(body.lotId);
         if (!camera.lotId.equals(body.lotId) && !slots.findByCameraIdOrderByCode(id).isEmpty()) {
             throw com.parkvision.common.ApiErrors.conflict("Camera con o do, khong the chuyen bai");
         }

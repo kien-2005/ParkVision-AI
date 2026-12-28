@@ -10,4 +10,8 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     @Query("select s from Slot s, Area a where s.areaId = a.id and (:lotId is null or a.lotId = :lotId) "
             + "order by s.cameraId, s.code")
     List<Slot> findByLot(Long lotId);
+
+    @Query("select s from Slot s, Area a where s.areaId = a.id and (:lotId is null or a.lotId = :lotId) "
+            + "and a.lotId in :allowed order by s.cameraId, s.code")
+    List<Slot> findByLot(Long lotId, java.util.Collection<Long> allowed);
 }

@@ -24,6 +24,7 @@ class IngestTest extends IntegrationTest {
         jdbc.execute("insert into cameras (lot_id, name) values (1, 'Cam 1')");
         jdbc.execute("insert into slots (area_id, camera_id, code, polygon) values "
                 + "(1, 1, 'S01', '[[0,0],[1,0],[1,1]]'), (1, 1, 'S02', '[[0,0],[1,0],[1,1]]')");
+        assignAllLots();
     }
 
     @Test

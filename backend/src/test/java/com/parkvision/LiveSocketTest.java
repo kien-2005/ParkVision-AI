@@ -66,6 +66,7 @@ class LiveSocketTest extends IntegrationTest {
     @Test
     void viewerGetsDataAndFramesOfChosenCameraOnly() throws Exception {
         String token = bearer("STAFF").substring("Bearer ".length());
+        assignAllLots();
         Inbox inbox = open("{\"token\":\"" + token + "\",\"cameraId\":1}");
         assertTrue(inbox.next().contains("\"ready\""));
 

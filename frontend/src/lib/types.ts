@@ -30,3 +30,8 @@ export type PublicLot = {
 }
 export type PublicSlot = { code: string; status: 'EMPTY' | 'OCCUPIED' | 'UNKNOWN' | 'RESERVED'; polygon: Point[] }
 export type PublicDetail = { lot: PublicLot; cameras: { slots: PublicSlot[] }[] }
+export type ParkingSession = {
+  id: number; plate: string; enteredAt: string; exitedAt: string | null; pricePerHour: number; fee: number
+  enteredBy: string | null; exitedBy: string | null
+}
+export type Revenue = { count: number; total: number; days: { day: string; count: number; total: number }[] }

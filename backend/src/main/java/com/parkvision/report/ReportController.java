@@ -1,5 +1,6 @@
 package com.parkvision.report;
 
+import com.parkvision.auth.LotAccess;
 import static com.parkvision.common.ApiErrors.badRequest;
 
 import com.parkvision.camera.SlotRepository;
@@ -25,7 +26,10 @@ class ReportController {
     private final SlotRepository slots;
     private final SlotEventRepository events;
 
-    ReportController(SlotRepository slots, SlotEventRepository events) {
+    private final LotAccess access;
+
+    ReportController(SlotRepository slots, SlotEventRepository events, LotAccess access) {
+        this.access = access;
         this.slots = slots;
         this.events = events;
     }
@@ -33,6 +37,7 @@ class ReportController {
     @GetMapping("/api/reports/occupancy")
     Object occupancy(@RequestParam long lotId, @RequestParam Instant from, @RequestParam Instant to,
                      @RequestParam(required = false) String format) {
+        access.require(lotId);
         if (!from.isBefore(to) || Duration.between(from, to).toDays() > 31) {
             throw badRequest("from phai truoc to va khoang toi da 31 ngay");
         }

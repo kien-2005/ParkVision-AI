@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { loadAi, selectCamera, type VehicleRow, type VehicleState } from './ai'
 import { api } from './api'
+import { getSession } from './auth'
 import { useLive, type Totals } from './live'
 import type { Camera } from './types'
 import { usePolling } from './usePolling'
@@ -16,7 +17,9 @@ export function useMonitor() {
   const servers = usePolling(() => api<Camera[]>('/api/cameras').catch(() => []), 30000, []).data
   const [picked, setPicked] = useState(() => sessionStorage.getItem(STORE) ?? '')
 
-  const local = (ai?.cameras ?? []).filter((c) => c.backend === undefined || !servers?.some((s) => s.id === c.backend))
+  // video chỉ có trên máy AI không thuộc bãi nào, nên chỉ Admin thấy
+  const role = getSession()?.role
+  const local = (role === 'MANAGER' || role === 'STAFF' ? [] : ai?.cameras ?? []).filter((c) => c.backend === undefined || !servers?.some((s) => s.id === c.backend))
   const options = [
     ...(servers ?? []).map((c) => ({ value: `s:${c.id}`, name: c.name })),
     ...local.map((c) => ({ value: c.id, name: `${c.name} (chỉ trên máy AI)` })),

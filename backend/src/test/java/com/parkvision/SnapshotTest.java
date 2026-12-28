@@ -42,6 +42,7 @@ class SnapshotTest extends IntegrationTest {
     @Test
     void staffCanReadButNotWrite() throws Exception {
         String staff = bearer("STAFF");
+        assignAllLots();
         upload(URL, staff, JPEG).andExpect(status().isForbidden());
         upload(URL, admin, JPEG).andExpect(status().isNoContent());
         mvc.perform(get(URL).header("Authorization", staff)).andExpect(status().isOk());

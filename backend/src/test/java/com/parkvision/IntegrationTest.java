@@ -49,6 +49,12 @@ public abstract class IntegrationTest {
         return "Bearer " + JsonPath.read(body, "$.token");
     }
 
+    /** Giao moi bai cho moi tai khoan khong phai Admin (goi sau khi da tao bai va tai khoan). */
+    protected void assignAllLots() {
+        jdbc.update("insert into user_lots select u.id, l.id from users u cross join lots l where u.role <> 'ADMIN' "
+                + "on conflict do nothing");
+    }
+
     protected static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
         return request.contentType(MediaType.APPLICATION_JSON).content(body);
     }

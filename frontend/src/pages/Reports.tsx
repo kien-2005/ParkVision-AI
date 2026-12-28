@@ -3,7 +3,7 @@ import { api, apiBlob } from '../lib/api'
 import { formatTime, toIso, toLocalInput } from '../lib/format'
 import { rangeError } from '../lib/report'
 import { duration, KIND_LABEL } from '../lib/ai'
-import type { Lot, Traffic } from '../lib/types'
+import type { Lot, Revenue, Traffic } from '../lib/types'
 import { Download } from 'lucide-react'
 import { FlowChart, KindChart, OccupancyChart } from '../components/charts'
 import { Card, CardTitle, PageHeader } from '../components/ui'
@@ -18,6 +18,7 @@ export default function Reports() {
   const [to, setTo] = useState(() => toLocalInput(new Date()))
   const [hours, setHours] = useState<Hour[]>()
   const [traffic, setTraffic] = useState<Traffic>()
+  const [revenue, setRevenue] = useState<Revenue>()
   const [error, setError] = useState('')
   const lotId = lotChoice ?? lots[0]?.id
 
@@ -33,6 +34,10 @@ export default function Reports() {
   }
 
   const show = () => run(async (url) => {
+    // thêm một phút để không sót lượt vừa thu trong phút đang chọn
+    const until = new Date(Date.parse(toIso(to)) + 60000).toISOString()
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    setRevenue(await api<Revenue>(`/api/lots/${lotId}/revenue?from=${toIso(from)}&to=${until}&zone=${zone}`))
     setHours(await api<Hour[]>(url))
     setTraffic(await api<Traffic>(`/api/traffic?lotId=${lotId}&from=${toIso(from)}&to=${toIso(to)}`))
   })
@@ -60,7 +65,7 @@ export default function Reports() {
       <PageHeader title="Phân tích & báo cáo" subtitle="Tỷ lệ lấp đầy theo giờ (tối đa 31 ngày) và lưu lượng xe" />
       <div className="row">
         <label>Bãi
-          <select value={lotId ?? ''} onChange={(e) => { setLot(Number(e.target.value)); setHours(undefined); setTraffic(undefined) }}>
+          <select value={lotId ?? ''} onChange={(e) => { setLot(Number(e.target.value)); setHours(undefined); setTraffic(undefined); setRevenue(undefined) }}>
             {lots.map((lot) => <option key={lot.id} value={lot.id}>{lot.name}</option>)}
           </select>
         </label>
@@ -76,6 +81,21 @@ export default function Reports() {
         ))}
       </div>
       {error && <p role="alert" className="error">{error}</p>}
+      {revenue?.days && (
+        <Card className="mb-4">
+          <CardTitle>Doanh thu</CardTitle>
+          <p className="mb-3"><strong className="text-3xl tabular-nums">{revenue.total} lei</strong>
+            <span className="text-muted"> từ {revenue.count} lượt xe đã ra</span></p>
+          {revenue.days.length > 0 && (
+            <table>
+              <thead><tr><th>Ngày</th><th>Số lượt</th><th>Tiền thu</th></tr></thead>
+              <tbody>
+                {revenue.days.map((d) => <tr key={d.day}><td>{d.day}</td><td>{d.count}</td><td>{d.total} lei</td></tr>)}
+              </tbody>
+            </table>
+          )}
+        </Card>
+      )}
       {hours?.length === 0 && <p>Chưa có dữ liệu</p>}
       {!!hours?.length && (
         <>

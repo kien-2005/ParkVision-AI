@@ -23,6 +23,7 @@ class CustomerTest extends IntegrationTest {
         jdbc.execute("insert into slots (area_id, camera_id, code, polygon, status) values "
                 + "(1, 1, 'S01', '[[0,0],[1,0],[1,1]]', 'EMPTY'), (1, 1, 'S02', '[[2,0],[3,0],[3,1]]', 'OCCUPIED'), "
                 + "(2, 2, 'S01', '[[0,0],[1,0],[1,1]]', 'EMPTY')");
+        assignAllLots();
     }
 
     @Test

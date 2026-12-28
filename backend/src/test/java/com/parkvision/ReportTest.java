@@ -19,6 +19,7 @@ class ReportTest extends IntegrationTest {
         jdbc.execute("insert into areas (lot_id, name) values (1, 'A')");
         jdbc.execute("insert into cameras (lot_id, name) values (1, 'Cam 1')");
         jdbc.execute("insert into slots (area_id, camera_id, code, polygon) values (1, 1, 'S01', '[]')");
+        assignAllLots();
     }
 
     @Test

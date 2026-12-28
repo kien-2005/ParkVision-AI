@@ -3,6 +3,7 @@ import { type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import LotInfoForm from '../components/LotInfoForm'
 import { api, send } from '../lib/api'
+import { getSession } from '../lib/auth'
 import { values } from '../lib/form'
 import { formatTime } from '../lib/format'
 import type { Area, Camera, Lot } from '../lib/types'
@@ -15,6 +16,8 @@ export default function Manage() {
     return { lots, cameras, areas: areas.flat() }
   })
 
+  // tạo và xoá bãi là việc của Admin
+  const admin = getSession()?.role !== 'MANAGER'
   const [opened, setOpened] = useState<Record<number, boolean>>({})
 
   const save = (method: string, path: string, extra: object = {}) =>
@@ -42,8 +45,8 @@ export default function Manage() {
             <label>Địa chỉ<input name="address" defaultValue={lot.address ?? ''} maxLength={200} /></label>
             <label>Công khai cho khách<input type="checkbox" name="publicVisible" defaultChecked={!!lot.publicVisible} /></label>
             <button>Lưu</button>
-            <button type="button" className="danger" aria-label={`Xoá bãi ${lot.name}`}
-              onClick={() => remove(`/api/lots/${lot.id}`, `Xoá bãi "${lot.name}"?`)}>Xoá</button>
+            {admin && <button type="button" className="danger" aria-label={`Xoá bãi ${lot.name}`}
+              onClick={() => remove(`/api/lots/${lot.id}`, `Xoá bãi "${lot.name}"?`)}>Xoá</button>}
           </form>
           {/* chỉ tải khi mở ra */}
           <details onToggle={(e) => e.currentTarget.open && setOpened((old) => ({ ...old, [lot.id]: true }))}>
@@ -84,11 +87,13 @@ export default function Manage() {
           </form>
         </section>
       ))}
-      <form className="card row" onSubmit={save('POST', '/api/lots')}>
-        <input name="name" aria-label="Tên bãi mới" placeholder="Tên bãi mới" required maxLength={100} />
-        <input name="address" aria-label="Địa chỉ bãi mới" placeholder="Địa chỉ" maxLength={200} />
-        <button>Thêm bãi</button>
-      </form>
+      {admin && (
+        <form className="card row" onSubmit={save('POST', '/api/lots')}>
+          <input name="name" aria-label="Tên bãi mới" placeholder="Tên bãi mới" required maxLength={100} />
+          <input name="address" aria-label="Địa chỉ bãi mới" placeholder="Địa chỉ" maxLength={200} />
+          <button>Thêm bãi</button>
+        </form>
+      )}
     </>
   )
 }

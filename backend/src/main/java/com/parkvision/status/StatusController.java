@@ -1,5 +1,6 @@
 package com.parkvision.status;
 
+import com.parkvision.auth.LotAccess;
 import com.parkvision.camera.Slot;
 import com.parkvision.camera.SlotRepository;
 import com.parkvision.camera.SlotStatus;
@@ -19,13 +20,16 @@ class StatusController {
 
     private final SlotRepository slots;
 
-    StatusController(SlotRepository slots) {
+    private final LotAccess access;
+
+    StatusController(SlotRepository slots, LotAccess access) {
+        this.access = access;
         this.slots = slots;
     }
 
     @GetMapping("/api/status")
     Status status(@RequestParam(required = false) Long lotId) {
-        List<Slot> found = slots.findByLot(lotId);
+        List<Slot> found = slots.findByLot(lotId, access.lots());
         long empty = count(found, SlotStatus.EMPTY);
         long occupied = count(found, SlotStatus.OCCUPIED);
         // ty le chi tinh tren cac o dang biet trang thai

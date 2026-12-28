@@ -10,4 +10,8 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
     List<Alert> findTop200ByOrderByOpenedAtDesc();
 
     List<Alert> findByClosedAtIsNullOrderByOpenedAtDesc();
+
+    List<Alert> findByClosedAtIsNullAndCameraIdInOrderByOpenedAtDesc(java.util.Collection<Long> cameraIds);
+
+    List<Alert> findTop200ByCameraIdInOrderByOpenedAtDesc(java.util.Collection<Long> cameraIds);
 }

@@ -126,3 +126,13 @@ Vẽ ô: trang "Bãi & camera" → "Vẽ ô". Chọn ảnh hoặc video trên m�
 | `GET /api/traffic?from=&to=&lotId=` | lượt qua vạch theo giờ và loại xe |
 | `GET /api/public/lots` | số chỗ của bãi bật công khai (`publicVisible`), không cần đăng nhập |
 | `WS /api/ws` | tin đầu `{"token":"...","cameraId":1}`; nhận số liệu và ảnh trực tiếp |
+
+## Vai trò
+
+| Vai trò | Làm được |
+|---|---|
+| ADMIN | Tất cả; tạo bãi và tài khoản chủ bãi, giao bãi ở Cài đặt, mục "Tài khoản & phân quyền" |
+| MANAGER (chủ bãi) | Bãi được giao: camera, ô, giá, ảnh, tài khoản nhân viên, xe vào/ra, doanh thu, báo cáo |
+| STAFF (nhân viên) | Bãi được giao: xem giám sát, ghi xe vào/ra |
+
+Tiền gửi xe tính theo từng giờ bắt đầu, tối thiểu 1 giờ, theo giá lúc xe vào. Doanh thu chỉ gồm lượt đã cho xe ra.

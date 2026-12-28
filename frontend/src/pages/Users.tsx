@@ -1,32 +1,64 @@
+import type { FormEvent } from 'react'
 import { api, send } from '../lib/api'
-import type { Role } from '../lib/auth'
+import { getSession, type Role } from '../lib/auth'
 import { values } from '../lib/form'
+import type { Lot } from '../lib/types'
 import { useLoad } from '../lib/useLoad'
 
-type User = { id: number; username: string; role: Role }
+type User = { id: number; username: string; role: Role; lotIds?: number[] }
 
-const ROLES: Role[] = ['ADMIN', 'STAFF', 'MANAGER']
+const ROLE_LABEL: Record<Role, string> = { ADMIN: 'ADMIN', MANAGER: 'MANAGER', STAFF: 'STAFF' }
 
 export default function Users() {
-  const { data, error, act } = useLoad(() => api<User[]>('/api/users'))
+  // chủ bãi chỉ quản lý nhân viên của bãi mình
+  const owner = getSession()?.role === 'MANAGER'
+  const roles: Role[] = owner ? ['STAFF'] : ['ADMIN', 'STAFF', 'MANAGER']
+  const { data, error, act } = useLoad(async () => {
+    const [users, lots] = await Promise.all([
+      api<User[]>('/api/users'),
+      api<Lot[]>('/api/lots').catch(() => [] as Lot[]),
+    ])
+    return { users, lots }
+  })
 
   const change = (user: User, body: object) => act(() => api(`/api/users/${user.id}`, send('PUT', body)))
 
+  function toggle(user: User, lot: number, on: boolean) {
+    const mine = user.lotIds ?? []
+    change(user, { lotIds: on ? [...mine, lot] : mine.filter((id) => id !== lot) })
+  }
+
+  async function create(event: FormEvent<HTMLFormElement>) {
+    const form = event.currentTarget
+    const body = values(event)
+    delete body.lot
+    const lotIds = new FormData(form).getAll('lot').map(Number)
+    if (await act(() => api('/api/users', send('POST', { ...body, lotIds })))) form.reset()
+  }
+
   return (
     <>
-      <h1>Tài khoản</h1>
+      <h1>{owner ? 'Nhân viên' : 'Tài khoản'}</h1>
       {error && <p role="alert" className="error">{error}</p>}
       <table>
-        <thead><tr><th>Tên đăng nhập</th><th>Vai trò</th><th>Mật khẩu mới</th><th /></tr></thead>
+        <thead><tr><th>Tên đăng nhập</th><th>Vai trò</th><th>Bãi được giao</th><th>Mật khẩu mới</th><th /></tr></thead>
         <tbody>
-          {data?.map((user) => (
+          {data?.users.map((user) => (
             <tr key={user.id}>
               <td>{user.username}</td>
               <td>
                 <select aria-label={`Vai trò của ${user.username}`} value={user.role}
                   onChange={(e) => change(user, { role: e.target.value })}>
-                  {ROLES.map((role) => <option key={role}>{role}</option>)}
+                  {roles.map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}
                 </select>
+              </td>
+              <td>
+                {user.role === 'ADMIN' ? 'Tất cả' : data.lots.map((lot) => (
+                  <label key={lot.id} className="mr-3 inline-flex items-center gap-1 whitespace-nowrap">
+                    <input type="checkbox" checked={user.lotIds?.includes(lot.id) ?? false}
+                      onChange={(e) => toggle(user, lot.id, e.target.checked)} />{lot.name}
+                  </label>
+                ))}
               </td>
               <td>
                 <form onSubmit={async (e) => {
@@ -47,17 +79,21 @@ export default function Users() {
           ))}
         </tbody>
       </table>
-      <h2>Thêm tài khoản</h2>
-      <form className="card row" onSubmit={async (e) => {
-        const form = e.currentTarget
-        const body = values(e)
-        if (await act(() => api('/api/users', send('POST', body)))) form.reset()
-      }}>
+      <h2>{owner ? 'Thêm nhân viên' : 'Thêm tài khoản'}</h2>
+      <form className="card row" onSubmit={create}>
         <label>Tên đăng nhập<input name="username" autoComplete="off" required maxLength={50} /></label>
         <label>Mật khẩu (8–72 ký tự)
           <input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} />
         </label>
-        <label>Vai trò<select name="role" defaultValue="STAFF">{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
+        <label>Vai trò<select name="role" defaultValue="STAFF">{roles.map((r) => <option key={r}>{r}</option>)}</select></label>
+        <fieldset className="flex flex-wrap items-center gap-3">
+          <legend className="text-xs font-medium text-muted">Bãi được giao</legend>
+          {data?.lots.map((lot) => (
+            <label key={lot.id} className="flex! items-center gap-1">
+              <input type="checkbox" name="lot" value={lot.id} />{lot.name}
+            </label>
+          ))}
+        </fieldset>
         <button>Thêm</button>
       </form>
     </>

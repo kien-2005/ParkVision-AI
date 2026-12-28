@@ -9,6 +9,7 @@ import DrawSlots from './pages/DrawSlots'
 import History from './pages/History'
 import Login from './pages/Login'
 import Manage from './pages/Manage'
+import Parking from './pages/Parking'
 import Reports from './pages/Reports'
 import SlotMap from './pages/SlotMap'
 import Users from './pages/Users'
@@ -20,6 +21,7 @@ const PAGES: { path: string; element: ReactNode }[] = [
   { path: '/video', element: <Video /> },
   { path: '/vehicles', element: <Vehicles /> },
   { path: '/map', element: <SlotMap /> },
+  { path: '/parking', element: <Parking /> },
   { path: '/history', element: <History /> },
   { path: '/alerts', element: <Alerts /> },
   { path: '/reports', element: <Reports /> },

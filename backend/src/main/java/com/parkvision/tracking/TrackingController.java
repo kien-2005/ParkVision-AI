@@ -1,5 +1,6 @@
 package com.parkvision.tracking;
 
+import com.parkvision.auth.LotAccess;
 import static com.parkvision.common.ApiErrors.badRequest;
 import static com.parkvision.common.ApiErrors.notFound;
 
@@ -51,7 +52,10 @@ class TrackingController {
     private final IngestKey key;
     private final LiveHub live;
 
-    TrackingController(CameraRepository cameras, JdbcTemplate jdbc, JsonMapper json, IngestKey key, LiveHub live) {
+    private final LotAccess access;
+
+    TrackingController(CameraRepository cameras, JdbcTemplate jdbc, JsonMapper json, IngestKey key, LiveHub live, LotAccess access) {
+        this.access = access;
         this.cameras = cameras;
         this.jdbc = jdbc;
         this.json = json;
@@ -141,7 +145,8 @@ class TrackingController {
                               @RequestParam(required = false) String kind,
                               @RequestParam(required = false) Instant from,
                               @RequestParam(required = false) Instant to) {
-        StringBuilder sql = new StringBuilder("select * from tracked_vehicles where true");
+        StringBuilder sql = new StringBuilder("select * from tracked_vehicles where camera_id in "
+                + "(select id from cameras where lot_id in " + access.sqlLots() + ")");
         List<Object> args = new ArrayList<>();
         if (cameraId != null) {
             sql.append(" and camera_id = ?");

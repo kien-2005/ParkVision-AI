@@ -1,5 +1,6 @@
 package com.parkvision.lot;
 
+import com.parkvision.auth.LotAccess;
 import static com.parkvision.common.ApiErrors.notFound;
 
 import jakarta.validation.Valid;
@@ -13,14 +14,18 @@ class LotController {
     private final LotRepository lots;
     private final AreaRepository areas;
 
-    LotController(LotRepository lots, AreaRepository areas) {
+    private final LotAccess access;
+
+    LotController(LotRepository lots, AreaRepository areas, LotAccess access) {
+        this.access = access;
         this.lots = lots;
         this.areas = areas;
     }
 
     @GetMapping("/lots")
     List<Lot> list() {
-        return lots.findAll();
+        var mine = access.lots();
+        return lots.findAll().stream().filter(lot -> mine.contains(lot.id)).toList();
     }
 
     @PostMapping("/lots")

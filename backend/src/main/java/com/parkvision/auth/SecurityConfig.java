@@ -32,9 +32,13 @@ class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/api/ingest/**", "/error").permitAll()
                         // WebSocket tu xac thuc bang tin nhan dau tien
                         .requestMatchers(HttpMethod.GET, "/api/ws", "/api/public/**").permitAll()
-                        .requestMatchers("/api/users/**").hasRole("ADMIN")
-                        .requestMatchers("/api/reports/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers("/api/users/**", "/api/reports/**", "/api/lots/*/revenue").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/lots/*/parking", "/api/lots/*/parking/*/exit").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/lots").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/lots/*").hasRole("ADMIN")
+                        // chu bai sua duoc bai cua minh; bai nao thi LotGuard kiem tra
+                        .requestMatchers("/api/lots/**", "/api/areas/**", "/api/cameras/**").hasAnyRole("ADMIN", "MANAGER")
                         .anyRequest().hasRole("ADMIN"))
                 // vai tro lay tu database: tai khoan bi xoa hoac ha quyen mat hieu luc ngay
                 .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(token -> {

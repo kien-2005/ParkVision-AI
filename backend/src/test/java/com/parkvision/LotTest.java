@@ -23,6 +23,7 @@ class LotTest extends IntegrationTest {
     @Test
     void staffCannotCreateLot_403_butCanRead() throws Exception {
         String staff = bearer("STAFF");
+        assignAllLots();
         mvc.perform(json(post("/api/lots"), "{\"name\":\"X\"}").header("Authorization", staff))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/lots").header("Authorization", staff))

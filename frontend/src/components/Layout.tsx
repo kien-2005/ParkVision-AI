@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
-  Bell, ChartColumn, Cctv, Car, History, LayoutDashboard, LogOut, ScanEye, Settings, SquareParking, TriangleAlert,
+  Bell, ChartColumn, Cctv, Car, History, LayoutDashboard, LogOut, ScanEye, Settings, SquareParking, Ticket, TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -16,6 +16,7 @@ export const NAV: { path: string; label: string; icon: LucideIcon }[] = [
   { path: '/video', label: 'Camera trực tiếp', icon: Cctv },
   { path: '/vehicles', label: 'Xe theo dõi', icon: Car },
   { path: '/map', label: 'Bãi đỗ', icon: SquareParking },
+  { path: '/parking', label: 'Xe vào/ra', icon: Ticket },
   { path: '/reports', label: 'Báo cáo', icon: ChartColumn },
   { path: '/alerts', label: 'Cảnh báo', icon: TriangleAlert },
   { path: '/history', label: 'Lịch sử', icon: History },
