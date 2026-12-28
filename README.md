@@ -4,6 +4,43 @@ Quản lý bãi đỗ xe: AI nhận diện ô trống / có xe từ video, backe
 
 ![Sơ đồ ô](docs/images/slot-map.jpg)
 
+## Chạy nhanh (chỉ cần Docker)
+
+```
+git clone https://github.com/kien-2005/ParkVision-AI.git
+cd ParkVision-AI
+```
+
+Sao chép `.env.example` thành `.env` và điền 4 giá trị đầu (tự đặt, `JWT_SECRET` ít nhất 32 ký tự; `DOMAIN` để trống):
+
+```
+DB_PASSWORD=...
+JWT_SECRET=...
+ADMIN_PASSWORD=...
+INGEST_KEY=...
+```
+
+```
+docker compose up -d --build
+```
+
+- Quản trị: http://localhost:8088, đăng nhập `admin` với `ADMIN_PASSWORD`.
+- Khách: http://localhost:8088/khach.
+
+Database mới chưa có bãi nào: vào Cài đặt để thêm bãi, camera, ô đỗ và đánh dấu "Công khai cho khách".
+Phần AI (nhận diện từ video) chạy riêng ngoài Docker, cần video và model không có trong git: xem mục "AI service".
+
+## Cấu trúc
+
+| Thư mục | Nội dung |
+|---|---|
+| `backend/` | Spring Boot, PostgreSQL: API, phân quyền, WebSocket |
+| `frontend/` | React, TypeScript: web quản trị và web khách |
+| `ai-service/` | Python: CNN ô đỗ, YOLO và ByteTrack theo dõi xe |
+| `docs/` | Thiết kế, triển khai, độ chính xác |
+
+# Chạy khi phát triển
+
 ## Chuẩn bị
 - Node 24, Java 21 trở lên, Docker Desktop, Python 3.15, GPU NVIDIA (không bắt buộc).
 - Sao chép `.env.example` thành `.env` và điền 4 giá trị. `JWT_SECRET` cần ít nhất 32 ký tự.
@@ -104,27 +141,26 @@ npm run dev
 ```
 Mở http://localhost:5173 (backend phải đang chạy). Test: `npm test`.
 
-Vai trò: ADMIN làm mọi thứ (cả quản lý bãi, camera, tài khoản, vẽ ô); STAFF xem dashboard, sơ đồ, lịch sử, cảnh báo; MANAGER như STAFF, thêm báo cáo.
-
-Vẽ ô: trang "Bãi & camera" → "Vẽ ô". Chọn ảnh hoặc video trên máy làm ảnh nền (video không tải lên máy chủ), bấm từng góc ô, "Đóng ô", "Lưu". Vẽ lại một ô thì giữ lịch sử; xoá hoặc đổi mã ô thì mất lịch sử ô đó.
+Vẽ ô: Cài đặt → "Vẽ ô và vạch". Chọn ảnh hoặc video trên máy làm ảnh nền (video không tải lên máy chủ), bấm từng góc ô, "Đóng ô", "Lưu". Vẽ lại một ô thì giữ lịch sử; xoá hoặc đổi mã ô thì mất lịch sử ô đó.
 
 ## API
 | Đường dẫn | Việc |
 |---|---|
 | `POST /api/auth/login` | lấy token (`Authorization: Bearer ...`, hạn 8 giờ) |
-| `/api/users` | tài khoản (ADMIN) |
-| `/api/lots`, `/api/lots/{id}/areas`, `/api/areas/{id}`, `/api/cameras`, `/api/cameras/{id}/slots` | cấu hình (ADMIN ghi, ai cũng đọc) |
-| `/api/cameras/{id}/snapshot` | ảnh nền JPEG của camera (ADMIN ghi) |
+| `/api/users` | tài khoản (ADMIN; chủ bãi quản lý nhân viên của mình) |
+| `/api/lots`, `/api/lots/{id}/areas`, `/api/areas/{id}`, `/api/cameras`, `/api/cameras/{id}/slots` | cấu hình (ADMIN và chủ bãi ghi, chỉ trong bãi được giao) |
+| `/api/cameras/{id}/snapshot` | ảnh nền JPEG của camera (ADMIN, chủ bãi ghi) |
 | `GET /api/ingest/cameras/{id}/slots` | AI service lấy ô (header `X-Ingest-Key`) |
 | `GET /api/status?lotId=` | trạng thái và thống kê |
 | `GET /api/history?slotId=&from=&to=&page=` | lịch sử |
 | `GET /api/alerts?open=true` | cảnh báo |
 | `GET /api/reports/occupancy?lotId=&from=&to=&format=csv` | báo cáo theo giờ (ADMIN, MANAGER) |
-| `/api/cameras/{id}/scene` | vạch đếm và vùng cấm đỗ (ADMIN ghi) |
+| `/api/cameras/{id}/scene` | vạch đếm và vùng cấm đỗ (ADMIN, chủ bãi ghi) |
 | `POST /api/ingest/cameras/{id}/tracking`, `PUT .../frame`, `GET .../scene` | AI gửi xe, sự kiện, ảnh; lấy vạch (header `X-Ingest-Key`) |
 | `GET /api/vehicles?cameraId=&kind=&from=&to=`, `/api/vehicles/{id}` | xe đã theo dõi, kèm quỹ đạo |
 | `GET /api/traffic?from=&to=&lotId=` | lượt qua vạch theo giờ và loại xe |
 | `GET /api/public/lots` | số chỗ của bãi bật công khai (`publicVisible`), không cần đăng nhập |
+| `/api/lots/{id}/parking`, `.../parking/{sid}/exit`, `GET .../revenue` | xe vào/ra, doanh thu |
 | `WS /api/ws` | tin đầu `{"token":"...","cameraId":1}`; nhận số liệu và ảnh trực tiếp |
 
 ## Vai trò
