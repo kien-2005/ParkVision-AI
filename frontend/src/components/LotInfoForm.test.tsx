@@ -10,10 +10,10 @@ test('điền sẵn thông tin cũ và lưu lại cho khách', async () => {
     'PUT /api/lots/1/info': [204],
   })
   render(<LotInfoForm lotId={1} />)
-  await userEvent.type(await screen.findByLabelText('Giá (lei/giờ)'), '5')
+  await userEvent.type(await screen.findByLabelText('Giá (VND/giờ)'), '25000')
   await userEvent.type(screen.getByLabelText('Giờ hoạt động'), '24/7')
   await userEvent.click(screen.getByRole('button', { name: 'Lưu thông tin' }))
   expect((await screen.findByRole('status')).textContent).toContain('Đã lưu')
   const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')!
-  expect(JSON.parse(put[1]!.body as string)).toEqual({ latitude: 47.65, longitude: 26.25, pricePerHour: 5, openingHours: '24/7' })
+  expect(JSON.parse(put[1]!.body as string)).toEqual({ latitude: 47.65, longitude: 26.25, pricePerHour: 25000, openingHours: '24/7' })
 })

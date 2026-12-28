@@ -10,11 +10,11 @@ vi.mock('./LotMap', () => ({ default: () => <div>bản đồ</div> }))
 
 const lot = (id: number, over: object) => ({
   id, name: 'Bãi', address: null, total: 10, empty: 3, occupied: 7, unknown: 0, latitude: 47.65, longitude: 26.25,
-  pricePerHour: 5, openingHours: '06:00-22:00', hasImage: false, updatedAt: new Date().toISOString(), ...over,
+  pricePerHour: 20000, openingHours: '06:00-22:00', hasImage: false, updatedAt: new Date().toISOString(), ...over,
 })
 const lots = [
   lot(1, { name: 'Bãi Suceava', address: 'Calea Unirii', empty: 3 }),
-  lot(2, { name: 'Bãi Đeva', empty: 0, occupied: 10, pricePerHour: 9, latitude: 45.88, longitude: 22.9 }),
+  lot(2, { name: 'Bãi Đeva', empty: 0, occupied: 10, pricePerHour: 30000, latitude: 45.88, longitude: 22.9 }),
 ]
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><CustomerRoutes /></MemoryRouter>)
 const names = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent)
@@ -35,7 +35,7 @@ test('tìm, lọc giá và chỗ trống', async () => {
   await userEvent.selectOptions(screen.getByLabelText('Số chỗ trống'), '1')
   expect(names()).toEqual(['Bãi Suceava'])
   await userEvent.selectOptions(screen.getByLabelText('Số chỗ trống'), '')
-  await userEvent.selectOptions(screen.getByLabelText('Giá tối đa'), '5')
+  await userEvent.selectOptions(screen.getByLabelText('Giá tối đa'), '20000')
   expect(names()).toEqual(['Bãi Suceava'])
 })
 
@@ -60,6 +60,7 @@ test('chi tiết: số liệu, chỉ đường và bấm ô xem trạng thái', 
   expect(screen.getByRole('link', { name: 'Chỉ đường' }).getAttribute('href'))
     .toBe('https://www.google.com/maps/dir/?api=1&destination=47.65,26.25')
   expect(screen.getByText('06:00-22:00')).toBeTruthy()
+  expect(screen.getByText('20.000 đ/giờ')).toBeTruthy()
   await userEvent.click(screen.getByRole('button', { name: 'Ô S02: Đã có xe' }))
   expect(screen.getByRole('status').textContent).toBe('S02: Đã có xe')
 })

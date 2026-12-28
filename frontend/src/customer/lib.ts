@@ -1,3 +1,4 @@
+import { money } from '../lib/format'
 import type { PublicLot } from '../lib/types'
 
 export type Position = [number, number]
@@ -21,7 +22,7 @@ export const position = (lot: PublicLot): Position | null =>
 
 export const known = (lot: PublicLot) => lot.total > 0 && lot.unknown < lot.total
 export const priceText = (lot: PublicLot) =>
-  lot.pricePerHour == null ? 'Chưa có giá' : lot.pricePerHour === 0 ? 'Miễn phí' : `${lot.pricePerHour} lei/giờ`
+  lot.pricePerHour == null ? 'Chưa có giá' : lot.pricePerHour === 0 ? 'Miễn phí' : `${money(lot.pricePerHour)}/giờ`
 export const directions = ([lat, lon]: Position) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`
 
 /** AI ngừng gửi quá 2 phút thì số chỗ trống không còn đáng tin. */

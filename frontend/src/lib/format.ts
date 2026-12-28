@@ -14,3 +14,6 @@ export const toLocalInput = (d: Date) =>
 export const isValidLocal = (local: string) => /^\d{4}-/.test(local) && !Number.isNaN(Date.parse(local))
 
 export const toIso = (local: string) => new Date(local).toISOString()
+
+/** Tiền Việt, ví dụ 25.000 đ. */
+export const money = (amount: number) => `${Math.round(amount).toLocaleString('vi-VN')} đ`

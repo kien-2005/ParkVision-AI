@@ -9,7 +9,7 @@ import Users from './Users'
 
 beforeEach(() => sessionStorage.clear())
 
-const session = { id: 4, plate: 'SV12ABC', enteredAt: '2026-12-28T08:00:00Z', exitedAt: null, pricePerHour: 5, fee: 10, enteredBy: 'nv', exitedBy: null }
+const session = { id: 4, plate: 'SV12ABC', enteredAt: '2026-12-28T08:00:00Z', exitedAt: null, pricePerHour: 25000, fee: 50000, enteredBy: 'nv', exitedBy: null }
 
 test('menu theo vai trò', () => {
   expect(['/parking', '/manage', '/users', '/reports'].map((p) => canSee('STAFF', p))).toEqual([true, false, false, false])
@@ -31,7 +31,7 @@ test('nhân viên cho xe vào rồi ra và thấy số tiền cần thu', async 
   expect((await screen.findByRole('status')).textContent).toContain('B99XYZ')
   expect(fetchMock.mock.calls.some(([, init]) => init?.body === '{"plate":"b99 xyz"}')).toBe(true)
   await userEvent.click(screen.getByRole('button', { name: 'Xe ra SV12ABC' }))
-  await vi.waitFor(() => expect(screen.getByRole('status').textContent).toContain('thu 10 lei'))
+  await vi.waitFor(() => expect(screen.getByRole('status').textContent).toContain('thu 50.000 đ'))
   expect(screen.queryByRole('button', { name: 'Huỷ SV12ABC' })).toBeNull()
 })
 

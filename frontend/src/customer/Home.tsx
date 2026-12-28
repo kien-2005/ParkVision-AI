@@ -2,6 +2,7 @@ import { LocateFixed, MapPin, Search } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
+import { money } from '../lib/format'
 import type { PublicLot } from '../lib/types'
 import { usePolling } from '../lib/usePolling'
 import { distanceKm, isOld, known, matches, position, priceText, type Position } from './lib'
@@ -65,7 +66,7 @@ export default function Home() {
         <label className="grid gap-1 text-xs font-medium text-muted">Giá tối đa
           <select value={filter.price} onChange={(e) => set('price', e.target.value)}>
             <option value="">Mọi giá</option>
-            {[3, 5, 10].map((p) => <option key={p} value={p}>{p} lei/giờ</option>)}
+            {[15000, 20000, 30000].map((p) => <option key={p} value={p}>{money(p)}/giờ</option>)}
           </select>
         </label>
         <label className="grid gap-1 text-xs font-medium text-muted">Số chỗ trống

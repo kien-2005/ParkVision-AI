@@ -53,7 +53,7 @@ export default function LotInfoForm({ lotId }: { lotId: number }) {
     <form className="row" onSubmit={save}>
       {input('latitude', 'Vĩ độ', { type: 'number', step: 'any', min: -90, max: 90 })}
       {input('longitude', 'Kinh độ', { type: 'number', step: 'any', min: -180, max: 180 })}
-      {input('pricePerHour', 'Giá (lei/giờ)', { type: 'number', step: 'any', min: 0 })}
+      {input('pricePerHour', 'Giá (VND/giờ)', { type: 'number', step: 'any', min: 0, max: 1000000, placeholder: '20000' })}
       {input('openingHours', 'Giờ hoạt động', { maxLength: 100, placeholder: '06:00-22:00' })}
       <label>Ảnh bãi xe<input type="file" name="image" accept="image/*" /></label>
       <button>Lưu thông tin</button>

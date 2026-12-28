@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Card, CardTitle, PageHeader } from '../components/ui'
 import { api, send } from '../lib/api'
 import { getSession } from '../lib/auth'
-import { formatTime } from '../lib/format'
+import { formatTime, money } from '../lib/format'
 import type { Lot, ParkingSession } from '../lib/types'
 import { usePolling } from '../lib/usePolling'
 
@@ -42,7 +42,7 @@ export default function Parking() {
     if (!confirm(`Cho xe ${s.plate} ra?`)) return
     act(async () => {
       const done = await api<ParkingSession>(`/api/lots/${lotId}/parking/${s.id}/exit`, send('POST'))
-      return `Xe ${done.plate} đã ra, thu ${done.fee} lei.`
+      return `Xe ${done.plate} đã ra, thu ${money(done.fee)}.`
     })
   }
 
@@ -86,7 +86,7 @@ export default function Parking() {
                 <td className="font-mono text-base">{s.plate}</td>
                 <td>{formatTime(s.enteredAt)}</td>
                 <td>{s.enteredBy}</td>
-                <td>{s.fee} lei</td>
+                <td>{money(s.fee)}</td>
                 <td className="text-right">
                   <button aria-label={`Xe ra ${s.plate}`} onClick={() => exit(s)}>Xe ra</button>{' '}
                   {canCancel && <button className="danger" aria-label={`Huỷ ${s.plate}`} onClick={() => cancel(s)}>Huỷ</button>}

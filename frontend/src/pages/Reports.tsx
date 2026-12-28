@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, apiBlob } from '../lib/api'
-import { formatTime, toIso, toLocalInput } from '../lib/format'
+import { formatTime, money, toIso, toLocalInput } from '../lib/format'
 import { rangeError } from '../lib/report'
 import { duration, KIND_LABEL } from '../lib/ai'
 import type { Lot, Revenue, Traffic } from '../lib/types'
@@ -84,13 +84,13 @@ export default function Reports() {
       {revenue?.days && (
         <Card className="mb-4">
           <CardTitle>Doanh thu</CardTitle>
-          <p className="mb-3"><strong className="text-3xl tabular-nums">{revenue.total} lei</strong>
+          <p className="mb-3"><strong className="text-3xl tabular-nums">{money(revenue.total)}</strong>
             <span className="text-muted"> từ {revenue.count} lượt xe đã ra</span></p>
           {revenue.days.length > 0 && (
             <table>
               <thead><tr><th>Ngày</th><th>Số lượt</th><th>Tiền thu</th></tr></thead>
               <tbody>
-                {revenue.days.map((d) => <tr key={d.day}><td>{d.day}</td><td>{d.count}</td><td>{d.total} lei</td></tr>)}
+                {revenue.days.map((d) => <tr key={d.day}><td>{d.day}</td><td>{d.count}</td><td>{money(d.total)}</td></tr>)}
               </tbody>
             </table>
           )}

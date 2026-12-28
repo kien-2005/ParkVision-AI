@@ -15,7 +15,7 @@ CUS08 số chỗ tự cập nhật. Màu: xanh lá trống, đỏ có xe, xám c
 - Bản đồ Leaflet + OpenStreetMap (không cần khoá). Chỉ đường mở Google Maps.
 - Tìm theo tên và địa chỉ (không phân biệt dấu); "Vị trí của tôi" để tính khoảng cách; lọc khoảng cách, giá, số chỗ trống.
 - Chỉ bãi bật "Công khai" mới hiện. Không có video; ảnh bãi là ảnh tĩnh Admin chọn.
-- Backend: bảng `lot_info` (toạ độ, giá lei/giờ, giờ mở cửa), `lot_images`; API công khai chỉ đọc.
+- Backend: bảng `lot_info` (toạ độ, giá VND/giờ, giờ mở cửa), `lot_images`; API công khai chỉ đọc.
 - Dữ liệu mẫu: vị trí gần đúng tại Suceava, Baia Mare, Deva, Bacau; giá và giờ là số mẫu, Admin sửa được.
 
 ## Đã cân nhắc
