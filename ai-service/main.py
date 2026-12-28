@@ -20,7 +20,7 @@ def main():
     parser.add_argument("--slots", help="tep cau hinh o; mac dinh: lay tu --server, neu khong co thi configs/parking_slots.json")
     parser.add_argument("--model", default=str(ROOT / "models" / "parking_cnn.pth"))
     parser.add_argument("--interval", type=float, default=2.0)
-    parser.add_argument("--server", help="vi du http://localhost:8080; chay theo toc do that")
+    parser.add_argument("--server", help="vi du http://127.0.0.1:8080; chay theo toc do that")
     parser.add_argument("--camera", type=int, default=1)
     args = parser.parse_args()
     on_record = key = None

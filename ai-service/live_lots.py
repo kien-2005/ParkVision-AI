@@ -1,4 +1,4 @@
-"""Cap nhat o do cua nhieu bai cung luc: python live_lots.py --server http://localhost:8080
+"""Cap nhat o do cua nhieu bai cung luc: python live_lots.py --server http://127.0.0.1:8080
 
 Dung YOLO (o co khung xe thi tinh la co xe) vi CNN chi duoc train tren bai Penny."""
 import argparse
@@ -50,7 +50,7 @@ def detect(model, frame, slots) -> list:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--server", default="http://localhost:8080")
+    parser.add_argument("--server", default="http://127.0.0.1:8080")
     parser.add_argument("--config", default=str(ROOT / "configs" / "live_lots.json"), help="tao bang seed_lots.py")
     parser.add_argument("--interval", type=float, default=2.0)
     args = parser.parse_args()

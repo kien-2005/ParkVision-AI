@@ -1,6 +1,6 @@
 """Xem ket qua phan tich truc tiep tai may AI: python service.py  ->  http://127.0.0.1:8000/stream
 
-Gui du lieu len backend: python service.py --server http://localhost:8080 --push suceava=1,deva=3 (can INGEST_KEY)."""
+Gui du lieu len backend: python service.py --server http://127.0.0.1:8080 --push suceava=1,deva=3 (can INGEST_KEY)."""
 import argparse
 import json
 import os
@@ -204,7 +204,7 @@ def main():
     add_arguments(parser)
     parser.add_argument("--cameras", default=str(ROOT / "configs" / "cameras.json"))
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--server", help="backend, vi du http://localhost:8080")
+    parser.add_argument("--server", help="backend, vi du http://127.0.0.1:8080")
     parser.add_argument("--push", help="<camera trong cameras.json>=<ma camera backend>")
     args = parser.parse_args()
     try:

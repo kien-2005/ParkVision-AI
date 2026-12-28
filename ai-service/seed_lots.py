@@ -14,7 +14,7 @@ LOTS = ["baia_mare", "deva", "bacau"]
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--server", default="http://localhost:8080")
+    parser.add_argument("--server", default="http://127.0.0.1:8080")
     args = parser.parse_args()
     password = os.environ.get("ADMIN_PASSWORD")
     if not password:

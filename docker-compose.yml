@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_USER: parkvision
       POSTGRES_PASSWORD: ${DB_PASSWORD:?thieu DB_PASSWORD trong .env}
@@ -10,6 +11,61 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parkvision -d parkvision"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/parkvision
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      DB_PASSWORD: ${DB_PASSWORD:?thieu DB_PASSWORD trong .env}
+      JWT_SECRET: ${JWT_SECRET:?thieu JWT_SECRET trong .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?thieu ADMIN_PASSWORD trong .env}
+      INGEST_KEY: ${INGEST_KEY:?thieu INGEST_KEY trong .env}
+    ports:
+      - "127.0.0.1:8080:8080" # cho AI chay tren cung may
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8088:8081"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - backend
+
+  # --- Dua len Internet: chi chay khi goi ro profile ---
+  # may chu co ten mien rieng, HTTPS tu dong:  docker compose --profile domain up -d
+  caddy:
+    image: caddy:2
+    profiles: [domain]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to web:80
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - web
+
+  # may nha, dia chi https tam thoi cua Cloudflare:  docker compose --profile tunnel up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://web:80
+    depends_on:
+      - web
 
 volumes:
   db-data:
+  caddy-data:

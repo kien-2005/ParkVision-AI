@@ -11,7 +11,7 @@ Quản lý bãi đỗ xe: AI nhận diện ô trống / có xe từ video, backe
 
 ## Backend (cổng 8080)
 ```powershell
-docker compose up -d
+docker compose up -d db
 ```
 ```powershell
 cd backend; .\mvnw spring-boot:run
@@ -34,7 +34,7 @@ Chạy trên video: `.\.venv\Scripts\python main.py` (kết quả trong `outputs
 
 Gửi trạng thái lên backend: tạo bãi, khu vực, camera trên web rồi vẽ ô cho camera. Khi có `--server`, AI service lấy ô từ backend lúc khởi động (thêm `--slots <tệp>` để dùng tệp), nên **sau khi sửa ô phải khởi động lại AI service**. Đặt biến môi trường `INGEST_KEY` giống trong `.env`, rồi:
 ```powershell
-.\.venv\Scripts\python main.py --server http://localhost:8080 --camera 1
+.\.venv\Scripts\python main.py --server http://127.0.0.1:8080 --camera 1
 ```
 
 ### Thêm bãi mẫu và cập nhật nhiều bãi cùng lúc
@@ -83,7 +83,7 @@ Danh sách camera ở `configs/cameras.json` (video, ô đỗ nếu có, vạch 
 Đặt `INGEST_KEY` rồi trong `ai-service` (mỗi cặp là tên trong `configs/cameras.json` = mã camera trên web):
 
 ```
-./.venv/Scripts/python service.py --server http://localhost:8080 --push suceava=1,baia_mare=2,deva=3,bacau=4
+./.venv/Scripts/python service.py --server http://127.0.0.1:8080 --push suceava=1,baia_mare=2,deva=3,bacau=4
 ```
 
 Backend nhận hình của camera đang được phân tích; chọn camera trên web thì AI cùng máy tự chuyển theo.
@@ -136,3 +136,7 @@ Vẽ ô: trang "Bãi & camera" → "Vẽ ô". Chọn ảnh hoặc video trên m�
 | STAFF (nhân viên) | Bãi được giao: xem giám sát, ghi xe vào/ra |
 
 Tiền gửi xe tính theo từng giờ bắt đầu, tối thiểu 1 giờ, theo giá lúc xe vào. Doanh thu chỉ gồm lượt đã cho xe ra.
+
+## Triển khai
+
+`docker compose up -d --build` rồi mở http://localhost:8088. Đưa lên Internet: xem [docs/deploy.md](docs/deploy.md).
