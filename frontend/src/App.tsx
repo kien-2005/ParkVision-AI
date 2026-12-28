@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
+import CustomerRoutes from './customer/CustomerRoutes'
 import { canSee, clearSession, getSession, setSession, type Session } from './lib/auth'
 import Alerts from './pages/Alerts'
 import Dashboard from './pages/Dashboard'
 import DrawSlots from './pages/DrawSlots'
 import History from './pages/History'
 import Login from './pages/Login'
-import PublicLots from './pages/PublicLots'
 import Manage from './pages/Manage'
 import Reports from './pages/Reports'
 import SlotMap from './pages/SlotMap'
@@ -50,7 +50,9 @@ export default function App() {
   }, [])
 
   // trang khách mở được cả khi chưa đăng nhập
-  if (window.location.pathname === '/public') return <PublicLots />
+  if (/^\/(khach|public)(\/|$)/.test(window.location.pathname)) {
+    return <BrowserRouter><CustomerRoutes /></BrowserRouter>
+  }
   if (!session) {
     return <Login onLogin={(next) => { setSession(next); update(next) }} />
   }

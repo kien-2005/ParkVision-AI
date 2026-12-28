@@ -23,4 +23,10 @@ export type VehicleRecord = {
 export type Line = { id: string; a: Point; b: Point }
 export type Zone = { id: string; polygon: Point[] }
 export type Scene = { lines: Line[]; zones: Zone[] }
-export type PublicLot = { id: number; name: string; address: string | null; total: number; empty: number; occupied: number; unknown: number }
+export type PublicLot = {
+  id: number; name: string; address: string | null; total: number; empty: number; occupied: number; unknown: number
+  latitude: number | null; longitude: number | null; pricePerHour: number | null; openingHours: string | null
+  hasImage: boolean; updatedAt: string | null
+}
+export type PublicSlot = { code: string; status: 'EMPTY' | 'OCCUPIED' | 'UNKNOWN' | 'RESERVED'; polygon: Point[] }
+export type PublicDetail = { lot: PublicLot; cameras: { slots: PublicSlot[] }[] }

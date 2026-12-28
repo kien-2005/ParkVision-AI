@@ -33,7 +33,7 @@ export default function Login({ onLogin }: { onLogin: (session: Session) => void
         <label className="grid gap-1.5 text-muted">Mật khẩu<input name="password" type="password" autoComplete="current-password" required /></label>
         {error && <p role="alert" className="error">{error}</p>}
         <button className="primary py-2.5">Đăng nhập</button>
-        <a className="text-center" href="/public">Xem chỗ trống (không cần đăng nhập)</a>
+        <a className="text-center" href="/khach">Xem chỗ trống (không cần đăng nhập)</a>
       </form>
     </div>
   )

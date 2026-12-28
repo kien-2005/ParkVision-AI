@@ -93,7 +93,9 @@ Backend nhận hình của camera đang được phân tích; chọn camera trê
 React + TypeScript, Tailwind CSS, thành phần kiểu shadcn/ui, Lucide, Recharts, Framer Motion.
 
 Video và số liệu trực tiếp đi qua backend (WebSocket). Cài đặt → "Vẽ ô và vạch" để vẽ ô đỗ, vạch đếm, vùng cấm đỗ.
-Trang cho khách không cần đăng nhập: `/public` (chỉ bãi được đánh dấu "Công khai cho khách").
+Website cho khách (không cần đăng nhập, dùng được trên điện thoại): `/khach`. Khách tìm bãi trên bản đồ, xem số chỗ trống,
+giá, giờ mở cửa, sơ đồ ô và chỉ đường. Chỉ bãi được đánh dấu "Công khai cho khách" mới hiện. Toạ độ, giá, giờ và ảnh
+nhập ở Cài đặt, mục "Vị trí, giá, giờ mở cửa và ảnh cho khách" của từng bãi.
 ```powershell
 cd frontend; npm install
 ```

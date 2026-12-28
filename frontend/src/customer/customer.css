@@ -1,0 +1,22 @@
+/* đổi token màu sang nền sáng, chỉ trong website khách */
+.customer {
+  color-scheme: light;
+  --color-bg: #f5f7fb;
+  --color-panel: #ffffff;
+  --color-panel2: #ffffff;
+  --color-line: #d8dfea;
+  --color-fg: #0f172a;
+  --color-muted: #52607a;
+  --color-cyan: #0369a1;
+  --color-empty: #15803d;
+  --color-occupied: #dc2626;
+  --color-unknown: #64748b;
+  --color-warn: #a16207;
+}
+.RESERVED { fill: #eab308; stroke: #eab308; background: #eab308; }
+.pin { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff; color: #fff; font: 700 14px system-ui; box-shadow: 0 1px 6px rgb(0 0 0 / .4); }
+.pin.EMPTY { background: #15803d; }
+.pin.OCCUPIED { background: #dc2626; }
+.pin.UNKNOWN { background: #64748b; }
+/* lớp của Leaflet nằm dưới thanh điều hướng */
+.leaflet-container { z-index: 0; }

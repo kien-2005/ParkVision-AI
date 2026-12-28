@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import LotInfoForm from '../components/LotInfoForm'
 import { api, send } from '../lib/api'
 import { values } from '../lib/form'
 import { formatTime } from '../lib/format'
@@ -12,6 +14,8 @@ export default function Manage() {
     const areas = await Promise.all(lots.map((lot) => api<Area[]>(`/api/lots/${lot.id}/areas`)))
     return { lots, cameras, areas: areas.flat() }
   })
+
+  const [opened, setOpened] = useState<Record<number, boolean>>({})
 
   const save = (method: string, path: string, extra: object = {}) =>
     async (event: FormEvent<HTMLFormElement>) => {
@@ -41,6 +45,11 @@ export default function Manage() {
             <button type="button" className="danger" aria-label={`Xoá bãi ${lot.name}`}
               onClick={() => remove(`/api/lots/${lot.id}`, `Xoá bãi "${lot.name}"?`)}>Xoá</button>
           </form>
+          {/* chỉ tải khi mở ra */}
+          <details onToggle={(e) => e.currentTarget.open && setOpened((old) => ({ ...old, [lot.id]: true }))}>
+            <summary className="mb-3 cursor-pointer text-cyan">Vị trí, giá, giờ mở cửa và ảnh cho khách</summary>
+            {opened[lot.id] && <LotInfoForm lotId={lot.id} />}
+          </details>
 
           <h2>Khu vực</h2>
           {data.areas.filter((a) => a.lotId === lot.id).map((area) => (

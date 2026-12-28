@@ -7,17 +7,8 @@ import { fakeSockets } from '../test/socket'
 import Dashboard from './Dashboard'
 import DrawSlots from './DrawSlots'
 import History from './History'
-import PublicLots from './PublicLots'
 
 beforeEach(fakeSockets)
-
-test('trang khách chỉ hiện số chỗ, không cần đăng nhập', async () => {
-  mockFetch({ 'GET /api/public/lots': [200, [{ id: 1, name: 'Penny', address: 'Suceava', total: 18, empty: 3, occupied: 15, unknown: 0 }]] })
-  render(<PublicLots />)
-  expect(await screen.findByText('Penny')).toBeTruthy()
-  expect(screen.getByText('3')).toBeTruthy()
-  expect(screen.getByText(/chỗ trống trên 18/)).toBeTruthy()
-})
 
 test('dashboard dùng lưu lượng thật, không còn dữ liệu mẫu', async () => {
   const fetchMock = mockFetch({ 'GET /api/lots': [200, []], 'GET /api/cameras': [200, []], 'GET /api/alerts?open=true': [200, []],
