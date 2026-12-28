@@ -81,6 +81,16 @@ class TrackingTest extends IntegrationTest {
     }
 
     @Test
+    void trafficReportsAverageStopOfParkedVehicles() throws Exception {
+        track("r1", vehicle(1, "parked", 90, "[1,1]") + "," + vehicle(2, "parked", 150, "[2,2]") + ","
+                + vehicle(3, "stopped", 5, "[3,3]"), "");
+        Instant now = Instant.now();
+        mvc.perform(get("/api/traffic?from=" + now.minus(1, ChronoUnit.HOURS) + "&to=" + now.plusSeconds(60))
+                        .header("Authorization", staff))
+                .andExpect(jsonPath("$.stops.count").value(2)).andExpect(jsonPath("$.stops.avgSeconds").value(120.0));
+    }
+
+    @Test
     void invalidTracking_400_nothingSaved() throws Exception {
         track("r1", vehicle(7, "flying", 0, "[10,10]"), "").andExpect(status().isBadRequest());
         assertEquals(0, count("select count(*) from tracked_vehicles"));

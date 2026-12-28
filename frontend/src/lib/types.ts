@@ -1,6 +1,6 @@
 export type SlotStatus = 'EMPTY' | 'OCCUPIED' | 'UNKNOWN'
 export type Point = [number, number]
-export type Lot = { id: number; name: string; address: string | null }
+export type Lot = { id: number; name: string; address: string | null; publicVisible?: boolean }
 export type Area = { id: number; lotId: number; name: string }
 export type Camera = { id: number; lotId: number; name: string; sourceUrl: string | null; lastSeenAt: string | null }
 export type SlotShape = { id: string; polygon: Point[] }
@@ -11,3 +11,16 @@ export type Alert = { id: number; cameraId: number; message: string; openedAt: s
 export type HistoryRow = { slotId: number; code: string; status: SlotStatus; at: string }
 
 export const STATUS_LABEL: Record<SlotStatus, string> = { EMPTY: 'Trống', OCCUPIED: 'Có xe', UNKNOWN: 'Không rõ' }
+export type Traffic = {
+  hours: { hour: string; in: number; out: number }[]
+  kinds: { kind: string; count: number }[]
+  stops: { count: number; avgSeconds: number }
+}
+export type VehicleRecord = {
+  id: number; cameraId: number; runId: string; trackId: number; kind: string; state: 'moving' | 'stopped' | 'parked'
+  firstSeen: string; lastSeen: string; maxStillSeconds: number; trail?: Point[]
+}
+export type Line = { id: string; a: Point; b: Point }
+export type Zone = { id: string; polygon: Point[] }
+export type Scene = { lines: Line[]; zones: Zone[] }
+export type PublicLot = { id: number; name: string; address: string | null; total: number; empty: number; occupied: number; unknown: number }

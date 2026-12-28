@@ -1,42 +1,59 @@
 import CameraPicker, { AiOff } from '../components/CameraPicker'
 import { Badge, Card, CardTitle, PageHeader } from '../components/ui'
-import { KIND_LABEL, loadAi, STATE_LABEL, type VehicleState } from '../lib/ai'
+import { KIND_LABEL, STATE_LABEL, type VehicleState } from '../lib/ai'
+import { api } from '../lib/api'
+import { useMonitor } from '../lib/monitor'
+import type { Status } from '../lib/types'
 import { usePolling } from '../lib/usePolling'
 
 export default function Video() {
+  const m = useMonitor()
+  const { ai, serverId } = m
+  const slotViews = usePolling(
+    () => serverId === undefined ? Promise.resolve(null) : api<Status>('/api/status').catch(() => null), 3000, [serverId]).data
   // img không báo lỗi khi luồng hình đứng lại, nên phải hỏi AI đều đặn
-  const { data, error } = usePolling(loadAi, 2000, [])
-  const off = !!error || (data?.ok === false && !data.loading)
-  const status = data?.ok ? data.status : undefined
-  const slots = Object.values(status?.slots ?? {})
+  const off = serverId === undefined && (ai === null || !!m.aiError || (ai?.ok === false && !ai.loading))
+  const loading = !!ai?.loading
+  const picture = serverId === undefined
+    ? ai?.ok ? `/ai/stream?camera=${ai.camera}` : undefined
+    : m.live.frame
+  const slots = serverId === undefined
+    ? Object.values(m.status?.slots ?? {}).map((s) => s === 1)
+    : (slotViews?.slots ?? []).filter((s) => s.cameraId === serverId && s.status !== 'UNKNOWN').map((s) => s.status === 'OCCUPIED')
 
   return (
     <>
       <PageHeader title="Camera trực tiếp" subtitle="Hình đã được AI phân tích: khung xe, ID, quỹ đạo và vạch đếm">
-        {data && <CameraPicker cameras={data.cameras} current={data.camera} />}
+        <CameraPicker options={m.options} value={m.value} onChange={m.choose} />
       </PageHeader>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="p-3">
           <div className="mb-3 flex items-center justify-between px-1">
-            <span className="font-medium">{data?.cameras.find((c) => c.id === data.camera)?.name ?? 'Camera'}</span>
+            <span className="font-medium">{m.name ?? 'Camera'}</span>
             {off ? <Badge tone="red" dot>Mất tín hiệu</Badge>
-              : data?.loading ? <Badge tone="amber" dot>Đang chuyển</Badge>
-                : data ? <Badge tone="green" dot>Trực tiếp</Badge> : <Badge>Đang kết nối</Badge>}
+              : loading && serverId === undefined ? <Badge tone="amber" dot>Đang chuyển</Badge>
+                : picture ? <Badge tone="green" dot>Trực tiếp</Badge> : <Badge>Đang chờ hình</Badge>}
           </div>
-          {!error && data?.loading
+          {serverId === undefined && loading
             ? <p className="grid aspect-video place-items-center rounded-xl bg-black text-muted">Đang chuyển camera…</p>
             : off
               ? <AiOff />
-              : data
-                ? <img src={`/ai/stream?camera=${data.camera}`} alt="Video phân tích" className="w-full rounded-xl bg-black" />
-                : <p className="grid aspect-video place-items-center rounded-xl bg-black text-muted">Đang kết nối…</p>}
+              : picture
+                ? <img src={picture} alt="Video phân tích" className="w-full rounded-xl bg-black" />
+                : (
+                  <p className="grid aspect-video place-items-center rounded-xl bg-black p-6 text-center text-muted">
+                    {m.ready
+                      ? 'Chưa nhận được hình của camera này. AI chỉ gửi camera đang phân tích (service.py --push).'
+                      : 'Đang kết nối…'}
+                  </p>
+                )}
           <p className="mt-3 px-1 text-xs text-muted">Khung xe xanh: đang chạy. Vàng: dừng. Xám: đỗ. Ô đỗ xanh lá: trống, đỏ: có xe. Vạch vàng là vạch đếm.</p>
         </Card>
 
         <div className="space-y-4">
           <Card>
             <CardTitle>Xe trong khung</CardTitle>
-            {Object.entries(status?.vehicles ?? {}).map(([kind, states]) => (
+            {Object.entries(m.counts).map(([kind, states]) => (
               <div key={kind} className="mb-3">
                 <div className="mb-1 font-medium">{KIND_LABEL[kind] ?? kind}</div>
                 <div className="flex flex-wrap gap-1.5">
@@ -48,11 +65,11 @@ export default function Video() {
                 </div>
               </div>
             ))}
-            {!status && <p className="text-muted">Chưa có số liệu.</p>}
+            {!m.vehicles && <p className="text-muted">Chưa có số liệu.</p>}
           </Card>
           <Card>
             <CardTitle>Vạch đếm</CardTitle>
-            {Object.entries(status?.totals ?? {}).map(([line, t]) => (
+            {Object.entries(m.totals ?? {}).map(([line, t]) => (
               <div key={line} className="flex justify-between"><span className="text-muted">{line}</span>
                 <span className="tabular-nums">Vào {t.in} · Ra {t.out}</span></div>
             ))}
@@ -62,8 +79,8 @@ export default function Video() {
             <Card>
               <CardTitle>Ô đỗ</CardTitle>
               <div className="flex gap-2">
-                <Badge tone="green" dot>Trống: {slots.filter((s) => s === 0).length}</Badge>
-                <Badge tone="red" dot>Có xe: {slots.filter((s) => s === 1).length}</Badge>
+                <Badge tone="green" dot>Trống: {slots.filter((o) => !o).length}</Badge>
+                <Badge tone="red" dot>Có xe: {slots.filter(Boolean).length}</Badge>
               </div>
             </Card>
           )}

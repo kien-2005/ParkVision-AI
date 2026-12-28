@@ -38,7 +38,7 @@ def test_vehicle_is_sent_in_percent_of_the_frame():
     pusher.offer(0, "r1", [car()], [], {"L1": {"in": 1, "out": 0}}, SIZE, b"jpg")
     pusher.flush()
     batch = dict(sent)["tracking"]
-    assert batch["vehicles"] == [{"id": 7, "kind": "car", "state": "stopped", "stillS": 4.3, "point": [10.0, 50.0]}]
+    assert batch["vehicles"] == [{"id": 7, "kind": "car", "state": "stopped", "stillS": 4.3, "seenS": 1, "point": [10.0, 50.0]}]
     assert batch["runId"] == "r1" and batch["totals"]["L1"]["in"] == 1
 
 
@@ -67,4 +67,4 @@ def test_scene_drawn_on_web_replaces_the_local_file():
     remote = {"lines": [{"id": "W1", "a": [1, 2], "b": [3, 4]}], "zones": []}
     assert choose_scene(remote, local).lines[0].id == "W1"
     assert choose_scene({"lines": [], "zones": []}, local) is local
-    assert parse_push("suceava=1") == ("suceava", 1)
+    assert parse_push("suceava=1, deva=3") == {"suceava": 1, "deva": 3}

@@ -1,5 +1,5 @@
-// Gọi AI service trên cùng máy qua proxy /ai (chặng 2 sẽ chuyển qua backend).
-export type Camera = { id: string; name: string }
+// AI service trên cùng máy (proxy /ai): chọn video đang phân tích và xem những video chưa gửi lên máy chủ.
+export type AiCamera = { id: string; name: string; backend?: number }
 export type Health = { ok: boolean; loading: boolean; camera: string }
 export type VehicleState = 'moving' | 'stopped' | 'parked'
 export type VehicleRow = { id: number; kind: string; state: VehicleState; still_s: number; seen_s: number }
@@ -22,7 +22,7 @@ async function ask<T>(url: string): Promise<T> {
 export async function loadAi() {
   const [health, list] = await Promise.all([
     ask<Health>('/ai/health'),
-    ask<{ cameras: Camera[] }>('/ai/cameras'),
+    ask<{ cameras: AiCamera[] }>('/ai/cameras'),
   ])
   // số liệu chỉ là phần thêm: hỏng thì vẫn xem được hình
   const status = await ask<AiStatus>('/ai/status').catch(() => null)

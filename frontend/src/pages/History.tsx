@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import VehicleHistory from '../components/VehicleHistory'
 import { api } from '../lib/api'
 import { formatTime, isValidLocal, toIso } from '../lib/format'
 import { STATUS_LABEL, type Camera, type HistoryRow, type Status } from '../lib/types'
@@ -6,6 +7,22 @@ import { PageHeader } from '../components/ui'
 import { usePolling } from '../lib/usePolling'
 
 export default function History() {
+  const [tab, setTab] = useState<'slots' | 'vehicles'>('slots')
+  return (
+    <>
+      <PageHeader title="Lịch sử" subtitle={tab === 'slots' ? 'Mỗi lần một ô đổi trạng thái' : 'Xe AI đã theo dõi'}>
+        <div className="flex gap-2">
+          {([['slots', 'Ô đỗ'], ['vehicles', 'Phương tiện']] as const).map(([key, label]) => (
+            <button key={key} aria-pressed={tab === key} className={tab === key ? 'primary' : ''} onClick={() => setTab(key)}>{label}</button>
+          ))}
+        </div>
+      </PageHeader>
+      {tab === 'slots' ? <SlotHistory /> : <VehicleHistory />}
+    </>
+  )
+}
+
+function SlotHistory() {
   const [filter, setFilter] = useState({ slotId: '', from: '', to: '' })
   const [page, setPage] = useState(0)
 
@@ -29,7 +46,6 @@ export default function History() {
 
   return (
     <>
-      <PageHeader title="Lịch sử" subtitle="Mỗi lần một ô đổi trạng thái" />
       <div className="row">
         <label>Ô
           <select value={filter.slotId} onChange={(e) => change('slotId', e.target.value)}>

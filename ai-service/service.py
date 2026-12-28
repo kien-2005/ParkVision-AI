@@ -1,6 +1,6 @@
 """Xem ket qua phan tich truc tiep tai may AI: python service.py  ->  http://127.0.0.1:8000/stream
 
-Gui du lieu len backend: python service.py --server http://localhost:8080 --push suceava=1 (can INGEST_KEY)."""
+Gui du lieu len backend: python service.py --server http://localhost:8080 --push suceava=1,deva=3 (can INGEST_KEY)."""
 import argparse
 import json
 import os
@@ -66,7 +66,8 @@ def create_app(state: LiveState, cameras=None) -> FastAPI:
 
     @app.get("/cameras")
     def list_cameras():
-        return {"cameras": [{"id": c["id"], "name": c["name"]} for c in (cameras or {}).values()],
+        return {"cameras": [{"id": c["id"], "name": c["name"], **({"backend": c["backend"]} if "backend" in c else {})}
+                            for c in (cameras or {}).values()],
                 "selected": state.wanted}
 
     @app.post("/cameras/{camera}/select", status_code=204)
@@ -164,7 +165,7 @@ def camera_args(args, camera: dict):
 
 
 def start_worker(state: LiveState, args, cameras=None, push=None):
-    """push = (ten camera, Pusher, (server, ma camera, khoa)): chi camera do duoc gui len backend."""
+    """push = {ten camera: (Pusher, (server, ma camera, khoa))}: camera dang xem ma co trong do thi gui len backend."""
     # nap model va xu ly trong cung mot luong (nap luong nay, chay luong khac thi torch sap)
     opened, errors = threading.Event(), []
 
@@ -184,7 +185,7 @@ def start_worker(state: LiveState, args, cameras=None, push=None):
             capture, fps, _, pipeline = made
             state.camera = camera
             opened.set()
-            chosen = push[1:] if push and push[0] == camera else ()
+            chosen = (push or {}).get(camera, ())
             run(state, capture, fps, pipeline, *chosen)
             state.wait_for_change(camera)
             if hasattr(capture, "release"):
@@ -208,18 +209,19 @@ def main():
     args = parser.parse_args()
     try:
         cameras = load_cameras(args.cameras)
-        push = None
+        push = {}
         if args.push:
             from pusher import Pusher, parse_push
 
-            name, number = parse_push(args.push)
             key = os.environ.get("INGEST_KEY")
-            if name not in cameras or not args.server or not key:
-                raise ValueError("--push can ten camera co trong cameras.json, --server va bien moi truong INGEST_KEY")
-            pusher = Pusher(args.server, number, key)
-            pusher.start()
-            push = (name, pusher, (args.server, number, key))
-        state = LiveState(push[0] if push else next(iter(cameras)))
+            for name, number in parse_push(args.push).items():
+                if name not in cameras or not args.server or not key:
+                    raise ValueError("--push can ten camera co trong cameras.json, --server va bien moi truong INGEST_KEY")
+                pusher = Pusher(args.server, number, key)
+                pusher.start()
+                cameras[name]["backend"] = number
+                push[name] = (pusher, (args.server, number, key))
+        state = LiveState(next(iter(push or cameras)))
         start_worker(state, args, cameras, push)
     except (RuntimeError, ValueError, OSError) as error:
         raise SystemExit(f"Loi: {error}")

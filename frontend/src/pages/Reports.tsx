@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { api, apiBlob } from '../lib/api'
 import { formatTime, toIso, toLocalInput } from '../lib/format'
 import { rangeError } from '../lib/report'
-import type { Lot } from '../lib/types'
+import { duration, KIND_LABEL } from '../lib/ai'
+import type { Lot, Traffic } from '../lib/types'
 import { Download } from 'lucide-react'
 import { FlowChart, KindChart, OccupancyChart } from '../components/charts'
-import { Card, CardTitle, MockBadge, PageHeader } from '../components/ui'
+import { Card, CardTitle, PageHeader } from '../components/ui'
 import { usePolling } from '../lib/usePolling'
 
 type Hour = { hour: string; occupancyRate: number }
@@ -16,6 +17,7 @@ export default function Reports() {
   const [from, setFrom] = useState(() => toLocalInput(new Date(Date.now() - 24 * 3600 * 1000)))
   const [to, setTo] = useState(() => toLocalInput(new Date()))
   const [hours, setHours] = useState<Hour[]>()
+  const [traffic, setTraffic] = useState<Traffic>()
   const [error, setError] = useState('')
   const lotId = lotChoice ?? lots[0]?.id
 
@@ -30,22 +32,35 @@ export default function Reports() {
     }
   }
 
-  const show = () => run(async (url) => setHours(await api<Hour[]>(url)))
+  const show = () => run(async (url) => {
+    setHours(await api<Hour[]>(url))
+    setTraffic(await api<Traffic>(`/api/traffic?lotId=${lotId}&from=${toIso(from)}&to=${toIso(to)}`))
+  })
 
-  const download = () => run(async (url) => {
+  function save(blob: Blob, name: string) {
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(await apiBlob(`${url}&format=csv`))
-    link.download = 'occupancy.csv'
+    link.href = URL.createObjectURL(blob)
+    link.download = name
     link.click()
     URL.revokeObjectURL(link.href)
-  })
+  }
+
+  function downloadTraffic() {
+    const lines = ['gio,vao,ra', ...traffic!.hours.map((h) => `${h.hour},${h.in},${h.out}`),
+      '', 'loai_xe,luot', ...traffic!.kinds.map((k) => `${KIND_LABEL[k.kind] ?? k.kind},${k.count}`),
+      '', `so_xe_do,${traffic!.stops.count}`, `thoi_gian_do_trung_binh_giay,${Math.round(traffic!.stops.avgSeconds)}`]
+    // BOM để Excel đọc đúng tiếng Việt
+    save(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv' }), 'traffic.csv')
+  }
+
+  const download = () => run(async (url) => save(await apiBlob(`${url}&format=csv`), 'occupancy.csv'))
 
   return (
     <>
       <PageHeader title="Phân tích & báo cáo" subtitle="Tỷ lệ lấp đầy theo giờ (tối đa 31 ngày) và lưu lượng xe" />
       <div className="row">
         <label>Bãi
-          <select value={lotId ?? ''} onChange={(e) => { setLot(Number(e.target.value)); setHours(undefined) }}>
+          <select value={lotId ?? ''} onChange={(e) => { setLot(Number(e.target.value)); setHours(undefined); setTraffic(undefined) }}>
             {lots.map((lot) => <option key={lot.id} value={lot.id}>{lot.name}</option>)}
           </select>
         </label>
@@ -78,16 +93,23 @@ export default function Reports() {
           </table>
         </>
       )}
-      <div className="mt-6 grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardTitle extra={<MockBadge />}>Lưu lượng xe vào ra</CardTitle>
-          <FlowChart />
-        </Card>
-        <Card>
-          <CardTitle extra={<MockBadge />}>Loại phương tiện</CardTitle>
-          <KindChart />
-        </Card>
-      </div>
+      {traffic?.hours && (
+        <>
+          <div className="mt-6 mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p>
+              Xe đỗ từ 60 giây: <strong>{traffic.stops.count}</strong>
+              {traffic.stops.count > 0 && <>, thời gian đỗ trung bình <strong>{duration(traffic.stops.avgSeconds)}</strong></>}
+            </p>
+            <button className="flex items-center gap-2" onClick={downloadTraffic}>
+              <Download className="size-4" aria-hidden />Tải CSV lưu lượng
+            </button>
+          </div>
+          <div className="grid gap-4 xl:grid-cols-3">
+            <Card className="xl:col-span-2"><CardTitle>Lưu lượng xe vào ra</CardTitle><FlowChart hours={traffic.hours} /></Card>
+            <Card><CardTitle>Loại phương tiện</CardTitle><KindChart kinds={traffic.kinds} /></Card>
+          </div>
+        </>
+      )}
     </>
   )
 }

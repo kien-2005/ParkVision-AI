@@ -7,7 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      '/api': 'http://localhost:8080',
+      // không đổi Host để máy chủ chấp nhận WebSocket cùng nguồn
+      '/api': { target: 'http://localhost:8080', ws: true },
       // AI chạy trên cùng máy, chỉ nghe 127.0.0.1
       '/ai': { target: 'http://127.0.0.1:8000', rewrite: (path) => path.replace(/^\/ai/, '') },
     },

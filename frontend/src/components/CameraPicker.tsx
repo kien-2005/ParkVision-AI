@@ -1,11 +1,9 @@
-import { selectCamera, type Camera } from '../lib/ai'
-
-export default function CameraPicker({ cameras, current }: { cameras: Camera[]; current: string }) {
+export default function CameraPicker({ options, value, onChange }:
+  { options: { value: string; name: string }[]; value: string | undefined; onChange: (value: string) => void }) {
   return (
     <label className="flex items-center gap-2 text-muted">Camera{' '}
-      {/* key: khi AI đã đổi camera thì ô chọn theo AI */}
-      <select key={current} defaultValue={current} onChange={(e) => selectCamera(e.target.value)}>
-        {cameras.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      <select value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.name}</option>)}
       </select>
     </label>
   )

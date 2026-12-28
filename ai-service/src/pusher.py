@@ -10,11 +10,14 @@ FRAME_S, STATS_S = 0.2, 1.0
 MAX_PENDING = 500
 
 
-def parse_push(text: str) -> tuple[str, int]:
-    name, _, number = text.partition("=")
-    if not name or not number.isdigit():
-        raise ValueError(f"--push can dang <camera>=<ma camera backend>, nhan duoc: {text}")
-    return name, int(number)
+def parse_push(text: str) -> dict[str, int]:
+    pairs = {}
+    for part in text.split(","):
+        name, _, number = part.strip().partition("=")
+        if not name or not number.isdigit():
+            raise ValueError(f"--push can dang <camera>=<ma camera backend>[,...], nhan duoc: {text}")
+        pairs[name] = int(number)
+    return pairs
 
 
 def fetch_scene(server: str, camera_id: int, key: str) -> dict:
@@ -53,6 +56,7 @@ class Pusher:
                 self.next_stats = now + STATS_S
                 self.batch = {"runId": run_id, "totals": {k: dict(v) for k, v in totals.items()}, "vehicles": [
                     {"id": v.track_id, "kind": v.kind, "state": v.state, "stillS": round(v.still_s, 1),
+                     "seenS": round(v.last_seen - v.first_seen, 1),
                      "point": _percent(v.box, size)} for v in vehicles]}
         self.wake.set()
 

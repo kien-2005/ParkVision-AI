@@ -2,26 +2,27 @@ import { Car, CircleParking, Gauge, PauseCircle } from 'lucide-react'
 import { useState } from 'react'
 import CameraPicker, { AiOff } from '../components/CameraPicker'
 import { Badge, PageHeader, StatCard } from '../components/ui'
-import { duration, KIND_LABEL, loadAi, STATE_LABEL, type VehicleState } from '../lib/ai'
-import { usePolling } from '../lib/usePolling'
+import { duration, KIND_LABEL, STATE_LABEL, type VehicleState } from '../lib/ai'
+import { useMonitor } from '../lib/monitor'
 
 const TONE = { moving: 'cyan', stopped: 'amber', parked: 'slate' } as const
 
 export default function Vehicles() {
-  const { data, error } = usePolling(loadAi, 2000, [])
+  const m = useMonitor()
   const [state, setState] = useState('')
   const [kind, setKind] = useState('')
-  const all = data?.ok ? data.status?.list ?? [] : []
+  const all = m.vehicles ?? []
+  const off = m.serverId === undefined && (m.ai === null || (m.ai?.ok === false && !m.ai.loading))
   const rows = all.filter((v) => (!state || v.state === state) && (!kind || v.kind === kind))
   const count = (s: VehicleState) => all.filter((v) => v.state === s).length
 
   return (
     <>
       <PageHeader title="Xe theo dõi" subtitle="Các xe đang có trong khung hình của camera AI đang phân tích">
-        {data && <CameraPicker cameras={data.cameras} current={data.camera} />}
+        <CameraPicker options={m.options} value={m.value} onChange={m.choose} />
       </PageHeader>
-      {(error || (data && !data.ok && !data.loading)) && <AiOff />}
-      {data?.loading && <p className="text-muted">Đang chuyển camera…</p>}
+      {off && <AiOff />}
+      {m.ai?.loading && <p className="text-muted">Đang chuyển camera…</p>}
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Xe trong khung" value={all.length} icon={Car} />
         <StatCard label="Đang chạy" value={count('moving')} icon={Gauge} />
@@ -56,8 +57,8 @@ export default function Vehicles() {
           ))}
         </tbody>
       </table>
-      {data?.ok && rows.length === 0 && <p className="mt-3 text-muted">Không có xe nào khớp bộ lọc.</p>}
-      <p className="mt-3 text-xs text-muted">Lịch sử từng xe sẽ có khi backend lưu dữ liệu theo dõi.</p>
+      {m.vehicles && rows.length === 0 && <p className="mt-3 text-muted">Không có xe nào khớp bộ lọc.</p>}
+      <p className="mt-3 text-xs text-muted">Xe đã rời khung hình: xem ở trang Lịch sử, mục Phương tiện.</p>
     </>
   )
 }

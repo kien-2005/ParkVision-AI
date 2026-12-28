@@ -28,7 +28,7 @@ class TrackingController {
     private static final int TRAIL_LIMIT = 300;
     private static final int MAX_FRAME = 2 * 1024 * 1024;
 
-    record Seen(Integer id, String kind, String state, double stillS, List<Double> point) {
+    record Seen(Integer id, String kind, String state, double stillS, List<Double> point, Double seenS) {
     }
 
     record Event(String type, String line, String direction, String zone, Integer trackId, String kind) {

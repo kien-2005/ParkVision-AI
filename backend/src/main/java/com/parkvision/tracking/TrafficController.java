@@ -19,7 +19,11 @@ class TrafficController {
     record Kind(String kind, long count) {
     }
 
-    record Traffic(List<Hour> hours, List<Kind> kinds) {
+    /** Xe dung tu 60 giay tro len duoc coi la do. */
+    record Stops(long count, double avgSeconds) {
+    }
+
+    record Traffic(List<Hour> hours, List<Kind> kinds, Stops stops) {
     }
 
     private final JdbcTemplate jdbc;
@@ -46,6 +50,11 @@ class TrafficController {
                 (row, i) -> new Hour(row.getTimestamp(1).toInstant(), row.getLong(2), row.getLong(3)), args.toArray());
         List<Kind> kinds = jdbc.query("select e.kind, count(*) n" + where + " group by e.kind order by n desc, e.kind",
                 (row, i) -> new Kind(row.getString(1), row.getLong(2)), args.toArray());
-        return new Traffic(hours, kinds);
+        String parked = " from tracked_vehicles v join cameras c on c.id = v.camera_id "
+                + "where v.max_still_s >= 60 and v.last_seen >= ? and v.first_seen < ?"
+                + (lotId != null ? " and c.lot_id = ?" : "");
+        Stops stops = jdbc.queryForObject("select count(*), coalesce(avg(v.max_still_s), 0)" + parked,
+                (row, i) -> new Stops(row.getLong(1), row.getDouble(2)), args.toArray());
+        return new Traffic(hours, kinds, stops);
     }
 }

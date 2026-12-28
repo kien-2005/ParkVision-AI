@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import SceneEditor from '../components/SceneEditor'
 import SlotCanvas from '../components/SlotCanvas'
 import { api, send } from '../lib/api'
 import { nextCode, removedCodes, toJpeg, toPercent } from '../lib/draw'
 import type { Area, Camera, Point, SlotConfig, SlotShape } from '../lib/types'
+import { useLeaveGuard } from '../lib/useLeaveGuard'
 import { useSnapshot } from '../lib/useSnapshot'
 
 /** origin là mã đã lưu của ô (lịch sử gắn với mã này); ô mới thì không có. */
@@ -23,10 +25,12 @@ export default function DrawSlots() {
   const [picture, setPicture] = useState<{ blob: Blob; url: string }>() // ảnh nền mới, chưa lưu
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [tab, setTab] = useState<'slots' | 'scene'>('slots')
   const player = useRef<HTMLVideoElement>(null)
   const stored = useSnapshot(cameraId)
 
   useEffect(() => {
+    if (tab !== 'slots') return
     async function load() {
       const found = (await api<Camera[]>('/api/cameras')).find((c) => c.id === cameraId)
       if (!found) throw new Error(`Không có camera ${cameraId}`)
@@ -39,27 +43,13 @@ export default function DrawSlots() {
       setArea(config.areaId)
       setSaved(config.slots.map((s) => s.id))
       setSlots(config.slots.map((s) => ({ ...s, origin: s.id })))
+      setDirty(false)
+      setPicture(undefined)
     }
     load().catch((e: Error) => setError(e.message))
-  }, [cameraId])
+  }, [cameraId, tab])
 
-  // chưa lưu mà đóng tab, bấm link hoặc đăng xuất thì hỏi lại
-  useEffect(() => {
-    if (!dirty && !points.length) return
-    const unload = (event: Event) => event.preventDefault()
-    const click = (event: Event) => {
-      if (!(event.target as Element).closest('a, [data-leave]')) return
-      if (confirm('Các ô vừa sửa chưa được lưu. Vẫn rời trang?')) return
-      event.preventDefault()
-      event.stopPropagation()
-    }
-    window.addEventListener('beforeunload', unload)
-    document.addEventListener('click', click, true)
-    return () => {
-      window.removeEventListener('beforeunload', unload)
-      document.removeEventListener('click', click, true)
-    }
-  }, [dirty, points.length])
+  useLeaveGuard(dirty || points.length > 0)
 
   function edited() {
     setDirty(true)
@@ -154,8 +144,15 @@ export default function DrawSlots() {
 
   return (
     <>
-      <h1>Vẽ ô: {camera?.name}</h1>
+      <h1>Vẽ trên camera: {camera?.name}</h1>
       <p><Link to="/manage">← Bãi & camera</Link></p>
+      <div className="row">
+        {([['slots', 'Ô đỗ'], ['scene', 'Vạch đếm & vùng cấm đỗ']] as const).map(([key, label]) => (
+          <button key={key} data-leave aria-pressed={tab === key} className={tab === key ? 'primary' : ''}
+            onClick={() => { setTab(key); setPoints([]); setRedraw(undefined) }}>{label}</button>
+        ))}
+      </div>
+      {tab === 'scene' ? <SceneEditor cameraId={cameraId} /> : <>
       <div className="row">
         <label>Ảnh nền (ảnh hoặc video trên máy)<input type="file" accept="image/*,video/*" onChange={pickFile} /></label>
         <label>Khu vực
@@ -202,6 +199,7 @@ export default function DrawSlots() {
           ))}
         </tbody>
       </table>
+      </>}
     </>
   )
 }

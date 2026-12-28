@@ -16,7 +16,10 @@ export default function Manage() {
   const save = (method: string, path: string, extra: object = {}) =>
     async (event: FormEvent<HTMLFormElement>) => {
       const form = event.currentTarget
-      const body = { ...values(event), ...extra }
+      const body: Record<string, unknown> = { ...values(event), ...extra }
+      // ô đánh dấu bỏ trống không có trong FormData nên phải gửi rõ true/false
+      const box = form.elements.namedItem('publicVisible') as HTMLInputElement | null
+      if (box) body.publicVisible = box.checked
       if (await act(() => api(path, send(method, body))) && method === 'POST') form.reset()
     }
 
@@ -33,6 +36,7 @@ export default function Manage() {
           <form className="row" onSubmit={save('PUT', `/api/lots/${lot.id}`)}>
             <label>Tên bãi<input name="name" defaultValue={lot.name} required maxLength={100} /></label>
             <label>Địa chỉ<input name="address" defaultValue={lot.address ?? ''} maxLength={200} /></label>
+            <label>Công khai cho khách<input type="checkbox" name="publicVisible" defaultChecked={!!lot.publicVisible} /></label>
             <button>Lưu</button>
             <button type="button" className="danger" aria-label={`Xoá bãi ${lot.name}`}
               onClick={() => remove(`/api/lots/${lot.id}`, `Xoá bãi "${lot.name}"?`)}>Xoá</button>
@@ -58,7 +62,7 @@ export default function Manage() {
               <label>Tên (mã {camera.id})<input name="name" defaultValue={camera.name} required maxLength={100} /></label>
               <label>Nguồn video<input name="sourceUrl" defaultValue={camera.sourceUrl ?? ''} maxLength={500} /></label>
               <span>{camera.lastSeenAt ? `Tín hiệu cuối: ${formatTime(camera.lastSeenAt)}` : 'Chưa có tín hiệu'}</span>
-              <Link to={`/cameras/${camera.id}/draw`}>Vẽ ô</Link>
+              <Link to={`/cameras/${camera.id}/draw`}>Vẽ ô và vạch</Link>
               <button>Lưu</button>
               <button type="button" className="danger" onClick={() => remove(`/api/cameras/${camera.id}`,
                 `Xoá camera "${camera.name}"? Sẽ mất toàn bộ ô và lịch sử của camera này.`)}>Xoá</button>

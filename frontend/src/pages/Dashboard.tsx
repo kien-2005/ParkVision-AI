@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
 import { count } from '../lib/slots'
-import type { Alert, Area, Camera, Lot, Status } from '../lib/types'
+import type { Alert, Area, Camera, Lot, Status, Traffic } from '../lib/types'
 import { Activity, ArrowDownToLine, ArrowUpFromLine, Car, CircleCheck, CircleParking, CircleHelp, TriangleAlert } from 'lucide-react'
 import { FlowChart, KindChart } from '../components/charts'
-import { Card, CardTitle, MockBadge, PageHeader, StatCard } from '../components/ui'
-import { loadAi } from '../lib/ai'
+import { Card, CardTitle, PageHeader, StatCard } from '../components/ui'
+import { useMonitor } from '../lib/monitor'
 import { usePolling } from '../lib/usePolling'
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`
@@ -23,12 +23,14 @@ export default function Dashboard() {
     return { lots, status, alerts, cameras, areas: areas.flat() }
   }, 3000, [lotId])
 
-  const ai = usePolling(loadAi, 3000, []).data
-  const live = ai?.ok ? ai.status : undefined
-  const camera = ai?.cameras.find((c) => c.id === ai.camera)?.name
-  const vehicles = live?.list?.length
-  const flow = Object.values(live?.totals ?? {}).reduce((sum, t) => ({ in: sum.in + t.in, out: sum.out + t.out }), { in: 0, out: 0 })
-  const fromAi = live ? `Camera ${camera}` : 'AI chưa chạy'
+  const m = useMonitor()
+  const flow = Object.values(m.totals ?? {}).reduce((sum, t) => ({ in: sum.in + t.in, out: sum.out + t.out }), { in: 0, out: 0 })
+  const source = m.vehicles ? `Camera ${m.name}` : 'Chưa nhận được số liệu'
+  const traffic = usePolling(() => {
+    const query = new URLSearchParams({ from: new Date(Date.now() - 24 * 3600 * 1000).toISOString(), to: new Date(Date.now() + 60000).toISOString() })
+    if (lotId) query.set('lotId', String(lotId))
+    return api<Traffic>(`/api/traffic?${query}`)
+  }, 15000, [lotId]).data
   const totals = count(data?.status.slots ?? [])
   const openAlerts = data?.alerts.filter((alert) =>
     !lotId || data.cameras.find((c) => c.id === alert.cameraId)?.lotId === lotId).length ?? 0
@@ -45,9 +47,9 @@ export default function Dashboard() {
         </label>
       </PageHeader>
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Xe đang thấy" value={vehicles ?? '—'} hint={fromAi} icon={Car} />
-        <StatCard label="Xe qua vạch (vào)" value={live ? flow.in : '—'} hint={fromAi} icon={ArrowDownToLine} tone="text-flow-in" />
-        <StatCard label="Xe qua vạch (ra)" value={live ? flow.out : '—'} hint={fromAi} icon={ArrowUpFromLine} tone="text-flow-out" />
+        <StatCard label="Xe đang thấy" value={m.vehicles?.length ?? '—'} hint={source} icon={Car} />
+        <StatCard label="Xe qua vạch (vào)" value={m.totals ? flow.in : '—'} hint={source} icon={ArrowDownToLine} tone="text-flow-in" />
+        <StatCard label="Xe qua vạch (ra)" value={m.totals ? flow.out : '—'} hint={source} icon={ArrowUpFromLine} tone="text-flow-out" />
         <StatCard label="Cảnh báo đang mở" value={data ? openAlerts : '—'} icon={TriangleAlert} tone="text-warn" />
       </div>
       {error && <p role="alert" className="error">Mất kết nối: {error}. Số liệu bên dưới là số cũ.</p>}
@@ -65,12 +67,12 @@ export default function Dashboard() {
           </div>
           <div className="mb-4 grid gap-4 xl:grid-cols-3">
             <Card className="xl:col-span-2">
-              <CardTitle extra={<MockBadge />}>Lưu lượng xe vào ra theo giờ</CardTitle>
-              <FlowChart />
+              <CardTitle>Lưu lượng xe vào ra, 24 giờ qua</CardTitle>
+              <FlowChart hours={traffic?.hours} />
             </Card>
             <Card>
-              <CardTitle extra={<MockBadge />}>Loại phương tiện</CardTitle>
-              <KindChart />
+              <CardTitle>Loại phương tiện, 24 giờ qua</CardTitle>
+              <KindChart kinds={traffic?.kinds} />
             </Card>
           </div>
           <table>

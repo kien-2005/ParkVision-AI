@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard'
 import DrawSlots from './pages/DrawSlots'
 import History from './pages/History'
 import Login from './pages/Login'
+import PublicLots from './pages/PublicLots'
 import Manage from './pages/Manage'
 import Reports from './pages/Reports'
 import SlotMap from './pages/SlotMap'
@@ -48,6 +49,8 @@ export default function App() {
     return () => window.removeEventListener('session-expired', expired)
   }, [])
 
+  // trang khách mở được cả khi chưa đăng nhập
+  if (window.location.pathname === '/public') return <PublicLots />
   if (!session) {
     return <Login onLogin={(next) => { setSession(next); update(next) }} />
   }

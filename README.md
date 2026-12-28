@@ -80,15 +80,20 @@ Danh sách camera ở `configs/cameras.json` (video, ô đỗ nếu có, vạch 
 
 ### Gửi dữ liệu theo dõi lên backend
 
-Đặt `INGEST_KEY` rồi trong `ai-service` (`suceava` là tên trong `configs/cameras.json`, `1` là mã camera trên web):
+Đặt `INGEST_KEY` rồi trong `ai-service` (mỗi cặp là tên trong `configs/cameras.json` = mã camera trên web):
 
 ```
-./.venv/Scripts/python service.py --server http://localhost:8080 --push suceava=1
+./.venv/Scripts/python service.py --server http://localhost:8080 --push suceava=1,baia_mare=2,deva=3,bacau=4
 ```
+
+Backend nhận hình của camera đang được phân tích; chọn camera trên web thì AI cùng máy tự chuyển theo.
 
 ## Web (cổng 5173)
 
-React + TypeScript, Tailwind CSS, thành phần kiểu shadcn/ui, Lucide, Recharts, Framer Motion. Mục nào ghi "Dữ liệu mẫu" là số giả lập (`frontend/src/lib/mock.ts`), chờ backend lưu dữ liệu xe.
+React + TypeScript, Tailwind CSS, thành phần kiểu shadcn/ui, Lucide, Recharts, Framer Motion.
+
+Video và số liệu trực tiếp đi qua backend (WebSocket). Cài đặt → "Vẽ ô và vạch" để vẽ ô đỗ, vạch đếm, vùng cấm đỗ.
+Trang cho khách không cần đăng nhập: `/public` (chỉ bãi được đánh dấu "Công khai cho khách").
 ```powershell
 cd frontend; npm install
 ```
