@@ -48,7 +48,7 @@ public class AlertService {
         if (!lostAt.isBefore(now)) {
             return;
         }
-        if (alerts.findByCameraIdAndClosedAtIsNull(camera.id).isEmpty()) {
+        if (alerts.findByCameraIdAndTypeAndClosedAtIsNull(camera.id, "CAMERA_LOST").isEmpty()) {
             Alert alert = new Alert();
             alert.cameraId = camera.id;
             alert.message = "Mat tin hieu tu camera " + camera.name;
@@ -61,6 +61,6 @@ public class AlertService {
     }
 
     public void close(long cameraId, Instant now) {
-        alerts.findByCameraIdAndClosedAtIsNull(cameraId).ifPresent(alert -> alert.closedAt = now);
+        alerts.findByCameraIdAndTypeAndClosedAtIsNull(cameraId, "CAMERA_LOST").ifPresent(alert -> alert.closedAt = now);
     }
 }

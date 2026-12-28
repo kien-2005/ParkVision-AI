@@ -5,7 +5,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AlertRepository extends JpaRepository<Alert, Long> {
-    Optional<Alert> findByCameraIdAndClosedAtIsNull(Long cameraId);
+    Optional<Alert> findByCameraIdAndTypeAndClosedAtIsNull(Long cameraId, String type);
 
     List<Alert> findTop200ByOrderByOpenedAtDesc();
 

@@ -27,12 +27,16 @@ class LotController {
     @ResponseStatus(HttpStatus.CREATED)
     Lot create(@Valid @RequestBody Lot body) {
         body.id = null;
+        body.publicVisible = Boolean.TRUE.equals(body.publicVisible);
         return lots.save(body);
     }
 
     @PutMapping("/lots/{id}")
     Lot update(@PathVariable long id, @Valid @RequestBody Lot body) {
-        find(id);
+        Lot old = find(id);
+        if (body.publicVisible == null) {
+            body.publicVisible = old.publicVisible;
+        }
         body.id = id;
         return lots.save(body);
     }

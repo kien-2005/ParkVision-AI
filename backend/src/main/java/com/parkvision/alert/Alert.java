@@ -12,6 +12,8 @@ public class Alert {
     @Column(name = "camera_id")
     public Long cameraId;
     public String message;
+    /** CAMERA_LOST hoac NO_PARKING. */
+    public String type = "CAMERA_LOST";
     @Column(name = "opened_at")
     public Instant openedAt;
     @Column(name = "closed_at")

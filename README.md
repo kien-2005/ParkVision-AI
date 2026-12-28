@@ -78,6 +78,14 @@ Danh sách camera ở `configs/cameras.json` (video, ô đỗ nếu có, vạch 
 
 Độ chính xác: `docs/accuracy.md`. Ultralytics dùng giấy phép AGPL-3.0.
 
+### Gửi dữ liệu theo dõi lên backend
+
+Đặt `INGEST_KEY` rồi trong `ai-service` (`suceava` là tên trong `configs/cameras.json`, `1` là mã camera trên web):
+
+```
+./.venv/Scripts/python service.py --server http://localhost:8080 --push suceava=1
+```
+
 ## Web (cổng 5173)
 
 React + TypeScript, Tailwind CSS, thành phần kiểu shadcn/ui, Lucide, Recharts, Framer Motion. Mục nào ghi "Dữ liệu mẫu" là số giả lập (`frontend/src/lib/mock.ts`), chờ backend lưu dữ liệu xe.
@@ -105,3 +113,9 @@ Vẽ ô: trang "Bãi & camera" → "Vẽ ô". Chọn ảnh hoặc video trên m�
 | `GET /api/history?slotId=&from=&to=&page=` | lịch sử |
 | `GET /api/alerts?open=true` | cảnh báo |
 | `GET /api/reports/occupancy?lotId=&from=&to=&format=csv` | báo cáo theo giờ (ADMIN, MANAGER) |
+| `/api/cameras/{id}/scene` | vạch đếm và vùng cấm đỗ (ADMIN ghi) |
+| `POST /api/ingest/cameras/{id}/tracking`, `PUT .../frame`, `GET .../scene` | AI gửi xe, sự kiện, ảnh; lấy vạch (header `X-Ingest-Key`) |
+| `GET /api/vehicles?cameraId=&kind=&from=&to=`, `/api/vehicles/{id}` | xe đã theo dõi, kèm quỹ đạo |
+| `GET /api/traffic?from=&to=&lotId=` | lượt qua vạch theo giờ và loại xe |
+| `GET /api/public/lots` | số chỗ của bãi bật công khai (`publicVisible`), không cần đăng nhập |
+| `WS /api/ws` | tin đầu `{"token":"...","cameraId":1}`; nhận số liệu và ảnh trực tiếp |

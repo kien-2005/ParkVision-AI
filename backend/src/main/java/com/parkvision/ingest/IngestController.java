@@ -5,18 +5,16 @@ import static com.parkvision.common.ApiErrors.notFound;
 
 import com.parkvision.alert.AlertService;
 import com.parkvision.camera.*;
+import com.parkvision.common.IngestKey;
+import com.parkvision.live.LiveHub;
 import com.parkvision.status.SlotStatusService;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 class IngestController {
@@ -27,18 +25,17 @@ class IngestController {
     private final SlotRepository slots;
     private final SlotStatusService statuses;
     private final AlertService alerts;
-    private final byte[] key;
+    private final IngestKey key;
+    private final LiveHub live;
 
     IngestController(CameraRepository cameras, SlotRepository slots, SlotStatusService statuses,
-                     AlertService alerts, @Value("${parkvision.ingest-key}") String key) {
+                     AlertService alerts, IngestKey key, LiveHub live) {
         this.cameras = cameras;
         this.slots = slots;
         this.statuses = statuses;
         this.alerts = alerts;
-        if (key.isBlank()) {
-            throw new IllegalStateException("INGEST_KEY khong duoc de trong");
-        }
-        this.key = key.getBytes(StandardCharsets.UTF_8);
+        this.key = key;
+        this.live = live;
     }
 
     record Shape(String id, List<List<Double>> polygon) {
@@ -50,7 +47,7 @@ class IngestController {
     /** AI service lay cac o da ve tren web, cung dinh dang parking_slots.json. */
     @GetMapping("/api/ingest/cameras/{id}/slots")
     Config config(@PathVariable long id, @RequestHeader(value = "X-Ingest-Key", defaultValue = "") String given) {
-        checkKey(given);
+        key.check(given);
         if (!cameras.existsById(id)) {
             throw notFound("Khong co camera " + id);
         }
@@ -58,18 +55,12 @@ class IngestController {
                 .map(s -> new Shape(s.code, s.polygon)).toList());
     }
 
-    private void checkKey(String given) {
-        if (!MessageDigest.isEqual(key, given.getBytes(StandardCharsets.UTF_8))) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai khoa ingest");
-        }
-    }
-
     @PostMapping("/api/ingest/cameras/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     void ingest(@PathVariable long id, @RequestHeader(value = "X-Ingest-Key", defaultValue = "") String given,
                 @RequestBody Reading reading) {
-        checkKey(given);
+        key.check(given);
         Camera camera = cameras.findById(id).orElseThrow(() -> notFound("Khong co camera " + id));
         Instant now = Instant.now();
         // backend co the vua bat lai: ghi nhan khoang mat tin hieu truoc khi nhan so moi
@@ -94,5 +85,6 @@ class IngestController {
                 statuses.change(byCode.get(code), value == 1 ? SlotStatus.OCCUPIED : SlotStatus.EMPTY, now));
         camera.lastSeenAt = now;
         alerts.close(id, now);
+        live.publish(id, Map.of("type", "slots", "cameraId", id, "slots", reading.slots()));
     }
 }

@@ -30,6 +30,8 @@ class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/auth/login", "/api/ingest/**", "/error").permitAll()
+                        // WebSocket tu xac thuc bang tin nhan dau tien
+                        .requestMatchers(HttpMethod.GET, "/api/ws", "/api/public/**").permitAll()
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .requestMatchers("/api/reports/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()

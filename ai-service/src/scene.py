@@ -24,7 +24,15 @@ class Scene:
 
 
 def load_scene(path) -> Scene:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return parse_scene(json.loads(Path(path).read_text(encoding="utf-8")))
+
+
+def choose_scene(remote: dict, local: Scene) -> Scene:
+    """Vach/vung ve tren web duoc uu tien; chua ve gi thi giu tep cau hinh."""
+    return parse_scene(remote) if remote.get("lines") or remote.get("zones") else local
+
+
+def parse_scene(data: dict) -> Scene:
     lines = [Line(d["id"], tuple(d["a"]), tuple(d["b"])) for d in data.get("lines", [])]
     zones = [Zone(d["id"], [tuple(p) for p in d["polygon"]]) for d in data.get("zones", [])]
     for line in lines:

@@ -15,4 +15,7 @@ public class Lot {
     public String name;
     @Size(max = 200)
     public String address;
+    /** Khong gui khi sua thi giu nguyen. */
+    @Column(name = "public_visible")
+    public Boolean publicVisible;
 }

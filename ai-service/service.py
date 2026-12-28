@@ -1,8 +1,12 @@
-"""Xem ket qua phan tich truc tiep tai may AI: python service.py  ->  http://127.0.0.1:8000/stream"""
+"""Xem ket qua phan tich truc tiep tai may AI: python service.py  ->  http://127.0.0.1:8000/stream
+
+Gui du lieu len backend: python service.py --server http://localhost:8080 --push suceava=1 (can INGEST_KEY)."""
 import argparse
 import json
+import os
 import threading
 import time
+import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -95,12 +99,32 @@ def vehicle_list(vehicles) -> list:
              "seen_s": round(v.last_seen - v.first_seen, 1)} for v in vehicles]
 
 
-def run(state: LiveState, capture, fps, pipeline):
+def sync_scene(pipeline, local, link):
+    """Lay vach va vung ve tren web; backend tat thi dung cai dang co."""
+    from pusher import fetch_scene
+    from scene import choose_scene
+
+    try:
+        pipeline.scene = choose_scene(fetch_scene(*link), local)
+    except (OSError, ValueError, KeyError) as error:
+        print(f"Khong lay duoc vach dem tu backend: {error}", flush=True)
+
+
+def run(state: LiveState, capture, fps, pipeline, pusher=None, link=None):
     """Lap video theo toc do that; xu ly khong kip thi bo khung."""
     import cv2
 
     from overlay import draw
 
+    local_scene = pipeline.scene
+
+    def new_run():
+        if link:
+            sync_scene(pipeline, local_scene, link)
+        pipeline.reset()
+        return uuid.uuid4().hex
+
+    run_id = new_run()
     start, index = time.monotonic(), 0
     while state.wanted == state.camera:  # doi camera thi tra ve cho start_worker
         behind = int((time.monotonic() - start) * fps) - index
@@ -111,16 +135,20 @@ def run(state: LiveState, capture, fps, pipeline):
         ok, frame = capture.read()
         if not ok:  # het video hoac mat nguon: lam lai tu dau
             capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
-            pipeline.reset()
+            run_id = new_run()
             start, index = time.monotonic(), 0
             time.sleep(0.5)
             continue
         result = pipeline.process(frame, index / fps)
         index += 1
+        size = (frame.shape[1], frame.shape[0])
         draw(frame, result, pipeline.slots, pipeline.scene, pipeline.counter.totals)
         ok, jpeg = cv2.imencode(".jpg", cv2.resize(frame, (1280, frame.shape[0] * 1280 // frame.shape[1])))
         state.set(jpeg.tobytes(), {"vehicles": summarize(result.vehicles), "list": vehicle_list(result.vehicles),
                                    "totals": pipeline.counter.totals, "slots": result.slot_states})
+        if pusher:
+            pusher.offer(time.monotonic(), run_id, result.vehicles, result.events, pipeline.counter.totals,
+                         size, jpeg.tobytes())
 
 
 def load_cameras(path) -> dict:
@@ -135,8 +163,9 @@ def camera_args(args, camera: dict):
                                  "scene": str(ROOT / camera["scene"])})
 
 
-def start_worker(state: LiveState, args, cameras=None):
-    """Nap model va xu ly trong cung mot luong (nap luong nay, chay luong khac thi torch sap)."""
+def start_worker(state: LiveState, args, cameras=None, push=None):
+    """push = (ten camera, Pusher, (server, ma camera, khoa)): chi camera do duoc gui len backend."""
+    # nap model va xu ly trong cung mot luong (nap luong nay, chay luong khac thi torch sap)
     opened, errors = threading.Event(), []
 
     def work():
@@ -155,7 +184,8 @@ def start_worker(state: LiveState, args, cameras=None):
             capture, fps, _, pipeline = made
             state.camera = camera
             opened.set()
-            run(state, capture, fps, pipeline)
+            chosen = push[1:] if push and push[0] == camera else ()
+            run(state, capture, fps, pipeline, *chosen)
             state.wait_for_change(camera)
             if hasattr(capture, "release"):
                 capture.release()
@@ -173,11 +203,24 @@ def main():
     add_arguments(parser)
     parser.add_argument("--cameras", default=str(ROOT / "configs" / "cameras.json"))
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--server", help="backend, vi du http://localhost:8080")
+    parser.add_argument("--push", help="<camera trong cameras.json>=<ma camera backend>")
     args = parser.parse_args()
     try:
         cameras = load_cameras(args.cameras)
-        state = LiveState(next(iter(cameras)))
-        start_worker(state, args, cameras)
+        push = None
+        if args.push:
+            from pusher import Pusher, parse_push
+
+            name, number = parse_push(args.push)
+            key = os.environ.get("INGEST_KEY")
+            if name not in cameras or not args.server or not key:
+                raise ValueError("--push can ten camera co trong cameras.json, --server va bien moi truong INGEST_KEY")
+            pusher = Pusher(args.server, number, key)
+            pusher.start()
+            push = (name, pusher, (args.server, number, key))
+        state = LiveState(push[0] if push else next(iter(cameras)))
+        start_worker(state, args, cameras, push)
     except (RuntimeError, ValueError, OSError) as error:
         raise SystemExit(f"Loi: {error}")
     uvicorn.run(create_app(state, cameras), host="127.0.0.1", port=args.port, log_level="warning",
