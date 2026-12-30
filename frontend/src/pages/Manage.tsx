@@ -82,7 +82,7 @@ export default function Manage() {
           ))}
           <form className="row" onSubmit={save('POST', '/api/cameras', { lotId: lot.id })}>
             <input name="name" aria-label="Tên camera mới" placeholder="Camera mới" required maxLength={100} />
-            <input name="sourceUrl" aria-label="Nguồn video mới" placeholder="Nguồn video" maxLength={500} />
+            <input name="sourceUrl" aria-label="Nguồn video mới" placeholder="rtsp://… hoặc videos/ten.mp4" maxLength={500} />
             <button>Thêm camera</button>
           </form>
         </section>

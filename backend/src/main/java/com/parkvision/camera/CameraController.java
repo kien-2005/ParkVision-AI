@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.util.*;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,8 +30,11 @@ class CameraController {
     private final AreaRepository areas;
 
     private final LotAccess access;
+    private final JdbcTemplate jdbc;
 
-    CameraController(CameraRepository cameras, SlotRepository slots, AreaRepository areas, LotAccess access) {
+    CameraController(CameraRepository cameras, SlotRepository slots, AreaRepository areas, LotAccess access,
+                     JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.access = access;
         this.cameras = cameras;
         this.slots = slots;
@@ -58,6 +62,10 @@ class CameraController {
         access.require(body.lotId);
         if (!camera.lotId.equals(body.lotId) && !slots.findByCameraIdOrderByCode(id).isEmpty()) {
             throw com.parkvision.common.ApiErrors.conflict("Camera con o do, khong the chuyen bai");
+        }
+        // anh nen cu thuoc nguon cu: bo di de AI chup lai tu nguon moi
+        if (!Objects.equals(camera.sourceUrl, body.sourceUrl)) {
+            jdbc.update("delete from camera_snapshots where camera_id = ?", id);
         }
         camera.lotId = body.lotId;
         camera.name = body.name;

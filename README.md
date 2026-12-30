@@ -79,11 +79,21 @@ Gửi trạng thái lên backend: tạo bãi, khu vực, camera trên web rồi 
 Đặt `ADMIN_PASSWORD` và `INGEST_KEY` (lấy từ `.env`) vào biến môi trường, rồi trong `ai-service`:
 
 ```
-./.venv/Scripts/python seed_lots.py     # tạo bãi Baia Mare, Deva, Bacau (chạy một lần)
-./.venv/Scripts/python live_lots.py     # cập nhật trạng thái ô của các bãi đó
+./.venv/Scripts/python seed_lots.py     # tạo bãi Mỹ Đình, Hoàn Kiếm, Long Biên (chạy một lần)
+./.venv/Scripts/python live_lots.py --skip 1 --no-frames 1,2,3,4   # đếm chỗ cho mọi camera có nguồn video
 ```
 
-Ba bãi này dùng YOLO (ô có khung xe thì tính là có xe) vì CNN chỉ được train trên bãi Penny.
+`live_lots.py` tự lấy camera từ web: thêm camera ở **Cài đặt** với **Nguồn video** là tệp trong thư mục `videos/` (ví dụ `videos/bai.mp4`) hoặc địa chỉ `rtsp://` / `http://`, rồi vẽ ô. Không cần sửa tệp cấu hình hay khởi động lại. `--skip` là camera do chương trình khác đếm, `--no-frames` là camera đã có `service.py` gửi hình.
+
+Ba bãi này dùng YOLO (ô có khung xe thì tính là có xe) vì CNN chỉ được train trên video `parking.mp4`. Tên bãi và vị trí ở Hà Nội là dữ liệu mẫu; video quay ở Romania.
+
+### Bãi đỗ xe từ OpenStreetMap
+
+```
+./ai-service/.venv/Scripts/python ai-service/import_osm.py   # lấy lại dữ liệu Hà Nội
+```
+
+Ghi vào `frontend/public/osm-parking.json`; trang khách hiện các bãi này thành chấm nhỏ, không có số chỗ trống. Dữ liệu © người đóng góp OpenStreetMap, giấy phép [ODbL](https://opendatacommons.org/licenses/odbl/).
 
 ## Theo dõi phương tiện
 
@@ -147,6 +157,8 @@ Vẽ ô: Cài đặt → "Vẽ ô và vạch". Chọn ảnh hoặc video trên m
 | Đường dẫn | Việc |
 |---|---|
 | `POST /api/auth/login` | lấy token (`Authorization: Bearer ...`, hạn 8 giờ) |
+| `POST /api/auth/register` | tự đăng ký: tài xế dùng ngay, chủ bãi chờ admin duyệt ở trang Tài khoản |
+| `/api/favorites`, `/api/favorites/{lotId}` | bãi tài xế đã lưu (DRIVER) |
 | `/api/users` | tài khoản (ADMIN; chủ bãi quản lý nhân viên của mình) |
 | `/api/lots`, `/api/lots/{id}/areas`, `/api/areas/{id}`, `/api/cameras`, `/api/cameras/{id}/slots` | cấu hình (ADMIN và chủ bãi ghi, chỉ trong bãi được giao) |
 | `/api/cameras/{id}/snapshot` | ảnh nền JPEG của camera (ADMIN, chủ bãi ghi) |

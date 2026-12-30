@@ -10,6 +10,7 @@
   --color-muted: #8d9dbd;
   --color-cyan: #22d3ee;
   --color-blue: #3b82f6;
+  --color-tint: #13203f; /* nền nút đang chọn; website khách đổi sang xanh nhạt */
   --color-empty: #22c55e;
   --color-occupied: #f43f5e;
   --color-unknown: #64748b;

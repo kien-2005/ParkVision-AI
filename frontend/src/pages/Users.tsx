@@ -3,16 +3,17 @@ import { api, send } from '../lib/api'
 import { getSession, type Role } from '../lib/auth'
 import { values } from '../lib/form'
 import type { Lot } from '../lib/types'
+import { prices, VEHICLES, type VehicleOffer } from '../lib/vehicles'
 import { useLoad } from '../lib/useLoad'
 
-type User = { id: number; username: string; role: Role; lotIds?: number[] }
+type User = { id: number; username: string; role: Role; lotIds?: number[]; fullName?: string | null; approved?: boolean; application?: (VehicleOffer & { name: string; address: string }) | null }
 
-const ROLE_LABEL: Record<Role, string> = { ADMIN: 'ADMIN', MANAGER: 'MANAGER', STAFF: 'STAFF' }
+const ROLE_LABEL: Record<Role, string> = { ADMIN: 'ADMIN', MANAGER: 'MANAGER', STAFF: 'STAFF', DRIVER: 'DRIVER' }
 
 export default function Users() {
   // chủ bãi chỉ quản lý nhân viên của bãi mình
   const owner = getSession()?.role === 'MANAGER'
-  const roles: Role[] = owner ? ['STAFF'] : ['ADMIN', 'STAFF', 'MANAGER']
+  const roles: Role[] = owner ? ['STAFF'] : ['ADMIN', 'STAFF', 'MANAGER', 'DRIVER']
   const { data, error, act } = useLoad(async () => {
     const [users, lots] = await Promise.all([
       api<User[]>('/api/users'),
@@ -43,9 +44,26 @@ export default function Users() {
       <table>
         <thead><tr><th>Tên đăng nhập</th><th>Vai trò</th><th>Bãi được giao</th><th>Mật khẩu mới</th><th /></tr></thead>
         <tbody>
-          {data?.users.map((user) => (
+          {[...(data?.users ?? [])].sort((a, b) => Number(a.approved ?? true) - Number(b.approved ?? true)).map((user) => (
             <tr key={user.id}>
-              <td>{user.username}</td>
+              <td>
+                {user.username}
+                {user.fullName && <p className="text-xs text-muted">{user.fullName}</p>}
+                {user.application && (
+                  <div className="mt-1 text-xs">
+                    <p>{user.application.name} · {user.application.address}</p>
+                    {VEHICLES.filter(([kind]) => user.application![`${kind}Slots`]).map(([kind, name]) => (
+                      <p key={kind} className="text-muted">{user.application![`${kind}Slots`]} {name.toLowerCase()} · {prices(user.application!, kind)}</p>
+                    ))}
+                  </div>
+                )}
+                {user.approved === false && (
+                  <p className="mt-1 flex items-center gap-2 text-xs">
+                    <span className="font-semibold">Chờ duyệt</span>
+                    <button aria-label={`Duyệt ${user.username}`} onClick={() => change(user, { approved: true })}>Duyệt</button>
+                  </p>
+                )}
+              </td>
               <td>
                 <select aria-label={`Vai trò của ${user.username}`} value={user.role}
                   onChange={(e) => change(user, { role: e.target.value })}>
@@ -53,7 +71,7 @@ export default function Users() {
                 </select>
               </td>
               <td>
-                {user.role === 'ADMIN' ? 'Tất cả' : data.lots.map((lot) => (
+                {user.role === 'ADMIN' ? 'Tất cả' : user.role === 'DRIVER' ? '—' : data?.lots.map((lot) => (
                   <label key={lot.id} className="mr-3 inline-flex items-center gap-1 whitespace-nowrap">
                     <input type="checkbox" checked={user.lotIds?.includes(lot.id) ?? false}
                       onChange={(e) => toggle(user, lot.id, e.target.checked)} />{lot.name}

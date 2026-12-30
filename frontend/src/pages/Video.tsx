@@ -12,10 +12,10 @@ export default function Video() {
   const slotViews = usePolling(
     () => serverId === undefined ? Promise.resolve(null) : api<Status>('/api/status').catch(() => null), 3000, [serverId]).data
   // img không báo lỗi khi luồng hình đứng lại, nên phải hỏi AI đều đặn
-  const off = serverId === undefined && (ai === null || !!m.aiError || (ai?.ok === false && !ai.loading))
-  const loading = !!ai?.loading
+  const off = !m.hidden && serverId === undefined && (ai === null || !!m.aiError || (ai?.ok === false && !ai.loading))
+  const loading = !m.hidden && !!ai?.loading
   const picture = serverId === undefined
-    ? ai?.ok ? `/ai/stream?camera=${ai.camera}` : undefined
+    ? ai?.ok && !m.hidden ? `/ai/stream?camera=${ai.camera}` : undefined
     : m.live.frame
   const slots = serverId === undefined
     ? Object.values(m.status?.slots ?? {}).map((s) => s === 1)
@@ -34,8 +34,12 @@ export default function Video() {
               : loading && serverId === undefined ? <Badge tone="amber" dot>Đang chuyển</Badge>
                 : picture ? <Badge tone="green" dot>Trực tiếp</Badge> : <Badge>Đang chờ hình</Badge>}
           </div>
-          {serverId === undefined && loading
-            ? <p className="grid aspect-video place-items-center rounded-xl bg-black text-muted">Đang chuyển camera…</p>
+          {m.noCamera
+            ? <p className="grid aspect-video place-items-center rounded-xl bg-black p-6 text-center text-muted">
+                Bãi của bạn chưa có camera. Thêm camera và nguồn video ở trang Cài đặt.
+              </p>
+            : serverId === undefined && loading
+              ? <p className="grid aspect-video place-items-center rounded-xl bg-black text-muted">Đang chuyển camera…</p>
             : off
               ? <AiOff />
               : picture

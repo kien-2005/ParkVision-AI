@@ -29,12 +29,18 @@ class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/login", "/api/ingest/**", "/error").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/ingest/**", "/error").permitAll()
                         // WebSocket tu xac thuc bang tin nhan dau tien
                         .requestMatchers(HttpMethod.GET, "/api/ws", "/api/public/**").permitAll()
                         .requestMatchers("/api/users/**", "/api/reports/**", "/api/lots/*/revenue").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers(HttpMethod.POST, "/api/lots/*/parking", "/api/lots/*/parking/*/exit").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+                        .requestMatchers("/api/favorites", "/api/favorites/**").hasRole("DRIVER")
+                        // ai dang nhap cung chia se duoc bai; chi Admin xem hang cho va duyet
+                        .requestMatchers(HttpMethod.POST, "/api/shared-lots").authenticated()
+                        .requestMatchers("/api/shared-lots", "/api/shared-lots/**").hasRole("ADMIN")
+                        // tai xe tu dang ky duoc nen "da dang nhap" khong con du: phai la nguoi cua bai
+                        .requestMatchers(HttpMethod.POST, "/api/lots/*/parking", "/api/lots/*/parking/*/exit")
+                        .hasAnyRole("ADMIN", "MANAGER", "STAFF")
+                        .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("ADMIN", "MANAGER", "STAFF")
                         .requestMatchers(HttpMethod.POST, "/api/lots").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/lots/*").hasRole("ADMIN")
                         // chu bai sua duoc bai cua minh; bai nao thi LotGuard kiem tra

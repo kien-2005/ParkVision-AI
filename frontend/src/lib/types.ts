@@ -1,3 +1,5 @@
+import type { VehicleOffer } from './vehicles'
+
 export type SlotStatus = 'EMPTY' | 'OCCUPIED' | 'UNKNOWN'
 export type Point = [number, number]
 export type Lot = { id: number; name: string; address: string | null; publicVisible?: boolean }
@@ -27,7 +29,7 @@ export type PublicLot = {
   id: number; name: string; address: string | null; total: number; empty: number; occupied: number; unknown: number
   latitude: number | null; longitude: number | null; pricePerHour: number | null; openingHours: string | null
   hasImage: boolean; updatedAt: string | null
-}
+} & VehicleOffer
 export type PublicSlot = { code: string; status: 'EMPTY' | 'OCCUPIED' | 'UNKNOWN' | 'RESERVED'; polygon: Point[] }
 export type PublicDetail = { lot: PublicLot; cameras: { slots: PublicSlot[] }[] }
 export type ParkingSession = {

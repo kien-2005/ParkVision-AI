@@ -1,4 +1,4 @@
-export type Role = 'ADMIN' | 'STAFF' | 'MANAGER'
+export type Role = 'ADMIN' | 'STAFF' | 'MANAGER' | 'DRIVER'
 export type Session = { token: string; role: Role; username: string }
 
 const KEY = 'parkvision.session'
@@ -14,6 +14,7 @@ export const clearSession = () => sessionStorage.removeItem(KEY)
 /** Chỉ để ẩn menu; quyền thật do backend kiểm tra. */
 export function canSee(role: Role, path: string): boolean {
   if (role === 'ADMIN') return true
+  if (role === 'DRIVER') return false // tài xế chỉ dùng trang khách
   if (['/reports', '/manage', '/users'].includes(path) || path.startsWith('/cameras/')) return role === 'MANAGER'
   return ['/', '/video', '/vehicles', '/map', '/history', '/alerts', '/parking'].includes(path)
 }

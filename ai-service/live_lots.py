@@ -1,12 +1,19 @@
 """Cap nhat o do cua nhieu bai cung luc: python live_lots.py --server http://127.0.0.1:8080
 
+Tu lay danh sach camera va "Nguon video" da nhap tren web: tep trong thu muc videos/ hoac dia chi rtsp/http.
+
 Dung YOLO (o co khung xe thi tinh la co xe) vi CNN chi duoc train tren bai Penny."""
 import argparse
+import ipaddress
 import json
 import os
+import socket
 import sys
+import threading
 import time
+import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import cv2
 import numpy as np
@@ -19,6 +26,7 @@ from publisher import fetch_slots, publish
 from video_processor import Smoother
 
 VEHICLES = [2, 3, 5, 7]  # car, motorcycle, bus, truck (COCO)
+STREAMS = ("rtsp", "rtsps", "http", "https")
 
 
 def frame_index(elapsed_s: float, fps: float, count: int) -> int:
@@ -48,10 +56,151 @@ def detect(model, frame, slots) -> list:
     return (result.boxes.xyxy.cpu().numpy() + [x0, y0, x0, y0]).tolist()
 
 
+def resolve_source(source: str, root: Path) -> str | None:
+    """Chu bai tu nhap nguon nen chi nhan: tep trong videos/, hoac luong khong tro ve chinh may nay."""
+    source = source.strip()
+    if "://" in source:
+        url = urlsplit(source)
+        if url.scheme not in STREAMS or not url.hostname:
+            return None
+        try:
+            addresses = {info[4][0] for info in socket.getaddrinfo(url.hostname, None)}
+        except OSError:
+            return source  # chua phan giai duoc ten: de OpenCV thu lai sau
+        for address in addresses:
+            ip = ipaddress.ip_address(address.split("%")[0])
+            if ip.is_loopback or ip.is_link_local or ip.is_unspecified:
+                return None
+        return source
+    path = (root / source).resolve()
+    return str(path) if source and path.is_relative_to((root / "videos").resolve()) and path.is_file() else None
+
+
+class VideoFile:
+    """Tep video chay vong theo dong ho, nhu mot camera dang quay."""
+
+    def __init__(self, path: str):
+        self.capture = cv2.VideoCapture(path)
+        self.fps = self.capture.get(cv2.CAP_PROP_FPS) or 25
+        self.count = int(self.capture.get(cv2.CAP_PROP_FRAME_COUNT))
+        self.start = time.monotonic()
+
+    def read(self):
+        if self.count <= 0:
+            return None
+        self.capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index(time.monotonic() - self.start, self.fps, self.count))
+        ok, frame = self.capture.read()
+        return frame if ok else None
+
+    def close(self):
+        self.capture.release()
+
+
+class Stream:
+    """Camera that: mot luong rieng doc lien tuc va giu khung moi nhat; mat ket noi thi noi lai."""
+
+    def __init__(self, url: str):
+        self.url, self.frame, self.stopped = url, None, threading.Event()
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        while not self.stopped.is_set():
+            capture = cv2.VideoCapture(self.url)
+            while not self.stopped.is_set():
+                ok, frame = capture.read()
+                if not ok:
+                    break
+                self.frame = frame
+            capture.release()
+            self.frame = None  # khong giu hinh cu khi da mat tin hieu
+            self.stopped.wait(5)
+
+    def read(self):
+        return self.frame
+
+    def close(self):
+        self.stopped.set()
+
+
+def open_source(source: str):
+    resolved = resolve_source(source, ROOT.parent)
+    if resolved is None:
+        return None
+    return Stream(resolved) if "://" in resolved else VideoFile(resolved)
+
+
+def sync(running: dict, sources: dict[int, str], opener=open_source) -> None:
+    """running: ma camera -> (nguon, doi tuong doc hoac None, bo lam muot)."""
+    for camera in list(running):
+        source, reader, _ = running[camera]
+        if sources.get(camera) != source:
+            if reader:
+                reader.close()
+            del running[camera]
+    for camera, source in sources.items():
+        if camera not in running:
+            reader = opener(source)
+            if reader is None:
+                print(f"Camera {camera}: khong dung duoc nguon (can tep trong videos/ hoac rtsp/http): {source}")
+            running[camera] = (source, reader, Smoother())
+
+
+def fetch_sources(base_url: str, key: str) -> dict[int, str]:
+    request = urllib.request.Request(f"{base_url.rstrip('/')}/api/ingest/cameras", headers={"X-Ingest-Key": key})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        return {item["id"]: item["sourceUrl"] for item in json.load(response)}
+
+
+def publish_frame(base_url: str, camera: int, key: str, frame, slots, readings: dict[str, int]) -> None:
+    """Anh kem vien o (xanh: trong, do: co xe) de trang Camera truc tiep co hinh."""
+    picture = frame.copy()
+    height, width = picture.shape[:2]
+    for slot in slots:
+        colour = (0, 0, 220) if readings.get(slot.id) else (0, 180, 0)
+        cv2.polylines(picture, [to_pixels(slot, width, height)], True, colour, 2)
+    if width > 960:
+        picture = cv2.resize(picture, (960, height * 960 // width))
+    jpg = cv2.imencode(".jpg", picture, [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+    request = urllib.request.Request(f"{base_url.rstrip('/')}/api/ingest/cameras/{camera}/frame", data=jpg,
+                                     headers={"Content-Type": "image/jpeg", "X-Ingest-Key": key}, method="PUT")
+    try:
+        urllib.request.urlopen(request, timeout=5).close()
+    except OSError as error:
+        print(f"Camera {camera}: khong gui duoc hinh: {error}")
+
+
+def send_once(done: set, mark: tuple, send) -> None:
+    """Goi send cho toi khi thanh cong mot lan voi moi (camera, nguon)."""
+    if mark in done:
+        return
+    try:
+        send()
+    except OSError as error:
+        print(f"Camera {mark[0]}: khong gui duoc anh nen: {error}")
+    else:
+        done.add(mark)
+
+
+def publish_snapshot(base_url: str, camera: int, key: str, frame) -> None:
+    """Anh sach (khong ve o) de trang ve o co nen; backend giu anh da co."""
+    height, width = frame.shape[:2]
+    if width > 1280:
+        frame = cv2.resize(frame, (1280, height * 1280 // width))
+    jpg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
+    request = urllib.request.Request(f"{base_url.rstrip('/')}/api/ingest/cameras/{camera}/snapshot", data=jpg,
+                                     headers={"Content-Type": "image/jpeg", "X-Ingest-Key": key}, method="PUT")
+    urllib.request.urlopen(request, timeout=5).close()
+
+
+def ids(text: str) -> set[int]:
+    return {int(part) for part in text.split(",") if part.strip()}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--server", default="http://127.0.0.1:8080")
-    parser.add_argument("--config", default=str(ROOT / "configs" / "live_lots.json"), help="tao bang seed_lots.py")
+    parser.add_argument("--skip", default="", type=ids, help="ma camera do chuong trinh khac dem, vd 1")
+    parser.add_argument("--no-frames", default="", type=ids, help="ma camera da co service.py gui hinh, vd 1,2,3,4")
     parser.add_argument("--interval", type=float, default=2.0)
     args = parser.parse_args()
     key = os.environ.get("INGEST_KEY")
@@ -61,28 +210,34 @@ def main():
     from ultralytics import YOLO
 
     model = YOLO(str(ROOT / "models" / "yolo11n.pt"))
-    lots = []
-    for item in json.loads(Path(args.config).read_text(encoding="utf-8")):
-        capture = cv2.VideoCapture(str(ROOT.parent / item["video"]))
-        if not capture.isOpened():
-            raise SystemExit(f"Loi: khong mo duoc {item['video']}")
-        lots.append((item["camera"], capture, capture.get(cv2.CAP_PROP_FPS) or 25,
-                     int(capture.get(cv2.CAP_PROP_FRAME_COUNT)), Smoother()))
-    start = time.monotonic()
+    running = {}
+    pictured = set()
     while True:
         began = time.monotonic()
-        for camera, capture, fps, count, smoother in lots:
-            capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index(began - start, fps, count))
-            ok, frame = capture.read()
-            if not ok:
+        try:
+            sources = fetch_sources(args.server, key)  # camera them tren web co hieu luc ngay
+            sync(running, {camera: source for camera, source in sources.items() if camera not in args.skip})
+        except (OSError, ValueError) as error:
+            print(f"Khong lay duoc danh sach camera: {error}")
+        for camera, (source, reader, smoother) in list(running.items()):
+            frame = reader.read() if reader else None
+            if frame is None:
                 continue
+            send_once(pictured, (camera, source), lambda: publish_snapshot(args.server, camera, key, frame))
             try:
                 slots = fetch_slots(args.server, camera, key)  # o sua tren web co hieu luc ngay
-            except (OSError, ValueError) as error:
+            except ValueError:
+                slots = []  # chua ve o: chi gui hinh
+            except OSError as error:
                 print(f"Camera {camera}: {error}")
                 continue
-            boxes = detect(model, frame, slots)
-            publish(args.server, camera, key, read_lot(slots, boxes, (frame.shape[1], frame.shape[0]), smoother))
+            readings = {}
+            if slots:
+                boxes = detect(model, frame, slots)
+                readings = read_lot(slots, boxes, (frame.shape[1], frame.shape[0]), smoother)
+                publish(args.server, camera, key, readings)
+            if camera not in args.no_frames:
+                publish_frame(args.server, camera, key, frame, slots, readings)
         time.sleep(max(0.0, args.interval - (time.monotonic() - began)))
 
 

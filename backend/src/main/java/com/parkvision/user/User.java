@@ -14,6 +14,11 @@ public class User {
     @Enumerated(EnumType.STRING)
     public Role role;
 
+    @Column(name = "full_name")
+    public String fullName;
+    /** false: chu bai tu dang ky, chua duoc admin duyet. */
+    public boolean approved = true;
+
     protected User() {
     }
 

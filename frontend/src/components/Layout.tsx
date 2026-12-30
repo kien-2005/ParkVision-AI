@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
-  Bell, ChartColumn, Cctv, Car, History, LayoutDashboard, LogOut, ScanEye, Settings, SquareParking, Ticket, TriangleAlert,
+  Bell, ChartColumn, Cctv, Car, History, LayoutDashboard, LogOut, MapPinPlus, ScanEye, Settings, SquareParking, Ticket, TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -20,6 +20,7 @@ export const NAV: { path: string; label: string; icon: LucideIcon }[] = [
   { path: '/reports', label: 'Báo cáo', icon: ChartColumn },
   { path: '/alerts', label: 'Cảnh báo', icon: TriangleAlert },
   { path: '/history', label: 'Lịch sử', icon: History },
+  { path: '/shared', label: 'Bãi được chia sẻ', icon: MapPinPlus },
   { path: '/manage', label: 'Cài đặt', icon: Settings },
 ]
 
@@ -40,6 +41,14 @@ export default function Layout({ session, paths, onLogout, children }:
   const { data } = usePolling(systemState, 5000, [])
   const items = NAV.filter((item) => paths.includes(item.path))
   const settings = inSettings(pathname)
+  // chủ bãi tự đăng ký không vào được cho tới khi admin duyệt, nên phải báo cho admin
+  const admin = session.role === 'ADMIN'
+  const waiting = usePolling(() => (admin
+    ? api<{ approved?: boolean }[]>('/api/users').then((list) => list.filter((u) => u.approved === false).length)
+    : Promise.resolve(0)), 5000, [admin]).data ?? 0
+  const shared = usePolling(() => (admin
+    ? api<{ approved: boolean }[]>('/api/shared-lots').then((list) => list.filter((lot) => !lot.approved).length)
+    : Promise.resolve(0)), 5000, [admin]).data ?? 0
   const title = settings ? 'Cài đặt' : items.find((i) => i.path === pathname)?.label
 
   return (
@@ -58,6 +67,9 @@ export default function Layout({ session, paths, onLogout, children }:
                 (isActive || (path === '/manage' && settings)) && 'bg-cyan/10 text-cyan hover:text-cyan')}>
               <Icon className="size-5 shrink-0" aria-hidden />
               <span className="sr-only lg:not-sr-only">{label}</span>
+              {[path === '/manage' && waiting, path === '/shared' && shared].map((count, i) => !!count && (
+                <span key={i} aria-hidden className="ml-auto rounded-full bg-occupied px-1.5 text-[10px] font-bold text-white">{count}</span>
+              ))}
             </NavLink>
           ))}
         </nav>
@@ -94,6 +106,16 @@ export default function Layout({ session, paths, onLogout, children }:
         </header>
 
         <main className="mx-auto max-w-[1440px] p-4 lg:p-6">
+          {waiting > 0 && (
+            <Link to="/users" className="mb-4 flex items-center gap-2 rounded-xl border border-cyan bg-cyan/10 px-4 py-3 font-semibold">
+              <Bell className="size-4 shrink-0" aria-hidden />{waiting} tài khoản chủ bãi đang chờ duyệt. Bấm để xem.
+            </Link>
+          )}
+          {shared > 0 && pathname !== '/shared' && (
+            <Link to="/shared" className="mb-4 flex items-center gap-2 rounded-xl border border-cyan bg-cyan/10 px-4 py-3 font-semibold">
+              <MapPinPlus className="size-4 shrink-0" aria-hidden />{shared} bãi được chia sẻ đang chờ duyệt. Bấm để xem.
+            </Link>
+          )}
           {settings && paths.includes('/users') && (
             <div className="mb-5 flex gap-1 border-b border-line">
               {[['/manage', 'Bãi & camera'], ['/users', 'Tài khoản & phân quyền']].map(([path, label]) => (

@@ -173,6 +173,10 @@ export default function DrawSlots() {
           <button onClick={grabFrame}>Lấy khung đang xem</button>
         </div>
       )}
+      {!picture && !stored && (
+        <p className="text-muted">Chưa có ảnh nền. Camera mới sẽ có ảnh sau vài giây nếu chương trình đếm chỗ đang chạy và
+          Nguồn video đúng (tệp trong thư mục videos/ hoặc địa chỉ rtsp/http).</p>
+      )}
       {error && <p role="alert" className="error">{error}</p>}
       {message && <p role="status">{message}</p>}
       <p>{redraw === undefined ? 'Bấm lên ảnh để đặt từng góc của ô mới' : `Đang vẽ lại ô ${slots?.[redraw]?.id}`},

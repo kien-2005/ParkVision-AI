@@ -19,14 +19,17 @@ export function useMonitor() {
 
   // video chỉ có trên máy AI không thuộc bãi nào, nên chỉ Admin thấy
   const role = getSession()?.role
-  const local = (role === 'MANAGER' || role === 'STAFF' ? [] : ai?.cameras ?? []).filter((c) => c.backend === undefined || !servers?.some((s) => s.id === c.backend))
+  const ownLotsOnly = role === 'MANAGER' || role === 'STAFF'
+  const local = (ownLotsOnly ? [] : ai?.cameras ?? []).filter((c) => c.backend === undefined || !servers?.some((s) => s.id === c.backend))
   const options = [
     ...(servers ?? []).map((c) => ({ value: `s:${c.id}`, name: c.name })),
     ...local.map((c) => ({ value: c.id, name: `${c.name} (chỉ trên máy AI)` })),
   ]
   const current = ai?.cameras.find((c) => c.id === ai.camera)
   const following = current && (servers?.some((s) => s.id === current.backend) ? `s:${current.backend}` : current.id)
-  const value = options.some((o) => o.value === picked) ? picked : following ?? options[0]?.value
+  // camera AI đang phân tích có thể thuộc bãi khác: chỉ theo nó khi người này được xem
+  const has = (v: string | undefined) => options.some((o) => o.value === v)
+  const value = has(picked) ? picked : has(following) ? following : options[0]?.value
   const serverId = value?.startsWith('s:') ? Number(value.slice(2)) : undefined
   const live = useLive(servers ? serverId : undefined)
 
@@ -37,7 +40,9 @@ export function useMonitor() {
     if (source) selectCamera(source)
   }
 
-  const status = serverId === undefined && ai?.ok ? ai.status : undefined
+  // chưa có camera nào của mình thì không được mượn hình, số liệu của video đang chạy trên máy AI
+  const noCamera = ownLotsOnly && serverId === undefined
+  const status = !noCamera && serverId === undefined && ai?.ok ? ai.status : undefined
   const vehicles: VehicleRow[] | undefined = serverId === undefined ? status?.list : live.vehicles
   const totals: Totals | undefined = serverId === undefined ? status?.totals : live.totals
   const counts: Record<string, Partial<Record<VehicleState, number>>> = {}
@@ -45,7 +50,7 @@ export function useMonitor() {
     counts[v.kind] = { ...counts[v.kind], [v.state]: (counts[v.kind]?.[v.state] ?? 0) + 1 }
   }
   return {
-    ai, aiError, options, value, choose, serverId, live, status, vehicles, totals, counts,
+    ai, aiError, noCamera: noCamera && servers !== undefined, hidden: noCamera, options, value, choose, serverId, live, status, vehicles, totals, counts,
     name: options.find((o) => o.value === value)?.name,
     ready: servers !== undefined && ai !== undefined,
   }

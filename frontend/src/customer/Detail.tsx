@@ -1,8 +1,9 @@
 import { ArrowLeft, Navigation } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import type { PublicDetail, PublicSlot } from '../lib/types'
+import { prices, VEHICLES } from '../lib/vehicles'
 import { usePolling } from '../lib/usePolling'
 import { directions, isOld, known, position, priceText, STATUS_TEXT, updatedText } from './lib'
 
@@ -59,6 +60,12 @@ export default function Detail() {
 
       <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-2xl border border-line bg-panel p-4">
         <dt className="text-muted">Giá gửi xe</dt><dd className="font-semibold">{priceText(lot)}</dd>
+        {VEHICLES.filter(([kind]) => lot[`${kind}Slots`]).map(([kind, name]) => (
+          <Fragment key={kind}>
+            <dt className="text-muted">{name}</dt>
+            <dd>{lot[`${kind}Slots`]} chỗ{prices(lot, kind) && ` · ${prices(lot, kind)}`}</dd>
+          </Fragment>
+        ))}
         <dt className="text-muted">Giờ hoạt động</dt><dd>{lot.openingHours || 'Chưa có'}</dd>
         <dt className="text-muted">Cập nhật lúc</dt>
         <dd>{updatedText(lot)}{known(lot) && isOld(lot) && <span className="block text-xs text-warn">Số liệu có thể đã cũ</span>}</dd>

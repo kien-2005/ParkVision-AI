@@ -32,6 +32,7 @@ test('tìm, lọc giá và chỗ trống', async () => {
   await userEvent.type(screen.getByLabelText('Tìm bãi xe'), 'deva')
   expect(names()).toEqual(['Bãi Đeva'])
   await userEvent.clear(screen.getByLabelText('Tìm bãi xe'))
+  await userEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
   await userEvent.selectOptions(screen.getByLabelText('Số chỗ trống'), '1')
   expect(names()).toEqual(['Bãi Suceava'])
   await userEvent.selectOptions(screen.getByLabelText('Số chỗ trống'), '')
@@ -45,10 +46,22 @@ test('vị trí của tôi: xếp bãi gần trước và lọc theo khoảng c�
     ok({ coords: { latitude: 45.9, longitude: 22.9 } }) } })
   open('/khach')
   await screen.findByText('Bãi Suceava')
-  await userEvent.click(screen.getByRole('button', { name: 'Vị trí của tôi' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Định vị tôi' }))
   expect(names()).toEqual(['Bãi Đeva', 'Bãi Suceava'])
+  await userEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
   await userEvent.selectOptions(screen.getByLabelText('Khoảng cách'), '10')
   expect(names()).toEqual(['Bãi Đeva'])
+})
+
+test('xếp theo giá thấp và dẫn đường ngay từ danh sách', async () => {
+  mockFetch({ 'GET /api/public/lots': [200, [lots[1], lots[0]]] })
+  open('/khach')
+  await screen.findByText('Bãi Suceava')
+  expect(names()).toEqual(['Bãi Đeva', 'Bãi Suceava'])
+  await userEvent.click(screen.getByRole('button', { name: 'Giá thấp' }))
+  expect(names()).toEqual(['Bãi Suceava', 'Bãi Đeva'])
+  expect(screen.getByRole('link', { name: 'Dẫn đường đến Bãi Suceava' }).getAttribute('href'))
+    .toBe('https://www.google.com/maps/dir/?api=1&destination=47.65,26.25')
 })
 
 test('chi tiết: số liệu, chỉ đường và bấm ô xem trạng thái', async () => {

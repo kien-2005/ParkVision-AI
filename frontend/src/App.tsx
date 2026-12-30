@@ -11,6 +11,7 @@ import Login from './pages/Login'
 import Manage from './pages/Manage'
 import Parking from './pages/Parking'
 import Reports from './pages/Reports'
+import SharedLots from './pages/SharedLots'
 import SlotMap from './pages/SlotMap'
 import Users from './pages/Users'
 import Vehicles from './pages/Vehicles'
@@ -28,6 +29,7 @@ const PAGES: { path: string; element: ReactNode }[] = [
   { path: '/manage', element: <Manage /> },
   { path: '/cameras/:id/draw', element: <DrawSlots /> },
   { path: '/users', element: <Users /> },
+  { path: '/shared', element: <SharedLots /> },
 ]
 
 function Pages({ pages }: { pages: typeof PAGES }) {
@@ -52,7 +54,7 @@ export default function App() {
   }, [])
 
   // trang khách mở được cả khi chưa đăng nhập
-  if (/^\/(khach|public)(\/|$)/.test(window.location.pathname)) {
+  if (session?.role === 'DRIVER' || /^\/(khach|public)(\/|$)/.test(window.location.pathname)) {
     return <BrowserRouter><CustomerRoutes /></BrowserRouter>
   }
   if (!session) {

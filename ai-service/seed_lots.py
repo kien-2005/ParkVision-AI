@@ -9,7 +9,12 @@ from pathlib import Path
 import cv2
 
 ROOT = Path(__file__).resolve().parent
-LOTS = ["baia_mare", "deva", "bacau"]
+# khoa la ten video trong cameras.json; ten bai va vi tri (gan dung) la du lieu mau tai Ha Noi
+LOTS = {
+    "baia_mare": ("Mỹ Đình", 21.0285, 105.7743, 20000),
+    "deva": ("Hoàn Kiếm", 21.0287, 105.8524, 15000),
+    "bacau": ("Long Biên", 21.0465, 105.8882, 20000),
+}
 
 
 def main():
@@ -33,16 +38,18 @@ def main():
 
     token = call("POST", "/api/auth/login", {"username": "admin", "password": password})["token"]
     sources = {c["id"]: c for c in json.loads((ROOT / "configs" / "cameras.json").read_text(encoding="utf-8"))}
-    live = []
-    for key in LOTS:
+    for key, (place, latitude, longitude, price) in LOTS.items():
         source = sources[key]
-        name = f"Bãi {source['name']}"
+        name = f"Bãi {place}"
         lot = next((x for x in call("GET", "/api/lots") if x["name"] == name), None) \
-            or call("POST", "/api/lots", {"name": name})
+            or call("POST", "/api/lots", {"name": name, "address": f"Khu vực {place}, Hà Nội"})
+        if call("GET", f"/api/lots/{lot['id']}/info")["latitude"] is None:  # giu thong tin da sua tren web
+            call("PUT", f"/api/lots/{lot['id']}/info",
+                 {"latitude": latitude, "longitude": longitude, "pricePerHour": price, "openingHours": "06:00-22:00"})
         area = next(iter(call("GET", f"/api/lots/{lot['id']}/areas")), None) \
             or call("POST", f"/api/lots/{lot['id']}/areas", {"name": "Khu A"})
         camera = next((x for x in call("GET", "/api/cameras") if x["lotId"] == lot["id"]), None) \
-            or call("POST", "/api/cameras", {"lotId": lot["id"], "name": f"Camera {source['name']}",
+            or call("POST", "/api/cameras", {"lotId": lot["id"], "name": f"Camera {place}",
                                              "sourceUrl": source["video"]})
         if not call("GET", f"/api/cameras/{camera['id']}/slots")["slots"]:  # giu o da sua tren web
             slots = json.loads((ROOT / "configs" / "lots" / f"{key}.json").read_text(encoding="utf-8"))["slots"]
@@ -53,9 +60,7 @@ def main():
         if ok:
             jpg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
             call("PUT", f"/api/cameras/{camera['id']}/snapshot", jpg, "image/jpeg")
-        live.append({"camera": camera["id"], "video": source["video"]})
         print(f"{name}: camera {camera['id']}")
-    (ROOT / "configs" / "live_lots.json").write_text(json.dumps(live, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

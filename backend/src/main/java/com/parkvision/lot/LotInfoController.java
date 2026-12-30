@@ -5,6 +5,7 @@ import static com.parkvision.common.ApiErrors.notFound;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,7 +13,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/lots/{id}")
 class LotInfoController {
-    record Info(Double latitude, Double longitude, Double pricePerHour, String openingHours) {
+    record Info(Double latitude, Double longitude, Double pricePerHour, String openingHours, Integer carSlots,
+                Integer motoSlots, Double carOvernight, Double carMonthly, Double motoOvernight, Double motoMonthly) {
     }
 
     private static final int MAX_BYTES = 2 * 1024 * 1024;
@@ -28,10 +30,9 @@ class LotInfoController {
     @GetMapping("/info")
     Info get(@PathVariable long id) {
         requireLot(id);
-        return jdbc.query("select latitude, longitude, price_per_hour, opening_hours from lot_info where lot_id = ?",
-                (row, i) -> new Info(row.getObject(1, Double.class), row.getObject(2, Double.class),
-                        row.getObject(3, Double.class), row.getString(4)), id)
-                .stream().findFirst().orElse(new Info(null, null, null, null));
+        return jdbc.query("select * from lot_info where lot_id = ?", new DataClassRowMapper<>(Info.class), id)
+                .stream().findFirst()
+                .orElse(new Info(null, null, null, null, null, null, null, null, null, null));
     }
 
     @PutMapping("/info")
@@ -45,14 +46,29 @@ class LotInfoController {
         if (outside(info.pricePerHour(), 0, 1_000_000)) {
             throw badRequest("Gia khong duoc am");
         }
+        for (Double price : new Double[] {info.carOvernight(), info.carMonthly(), info.motoOvernight(), info.motoMonthly()}) {
+            if (outside(price, 0, 100_000_000)) {
+                throw badRequest("Gia qua dem, theo thang phai tu 0 den 100.000.000");
+            }
+        }
+        for (Integer slots : new Integer[] {info.carSlots(), info.motoSlots()}) {
+            if (slots != null && (slots < 0 || slots > 100_000)) {
+                throw badRequest("So cho phai tu 0 den 100.000");
+            }
+        }
         if (info.openingHours() != null && info.openingHours().length() > 100) {
             throw badRequest("Gio mo cua toi da 100 ky tu");
         }
         jdbc.update("""
-                insert into lot_info (lot_id, latitude, longitude, price_per_hour, opening_hours) values (?, ?, ?, ?, ?)
+                insert into lot_info (lot_id, latitude, longitude, price_per_hour, opening_hours, car_slots, moto_slots,
+                    car_overnight, car_monthly, moto_overnight, moto_monthly) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 on conflict (lot_id) do update set latitude = excluded.latitude, longitude = excluded.longitude,
-                    price_per_hour = excluded.price_per_hour, opening_hours = excluded.opening_hours""",
-                id, info.latitude(), info.longitude(), info.pricePerHour(), info.openingHours());
+                    price_per_hour = excluded.price_per_hour, opening_hours = excluded.opening_hours,
+                    car_slots = excluded.car_slots, moto_slots = excluded.moto_slots,
+                    car_overnight = excluded.car_overnight, car_monthly = excluded.car_monthly,
+                    moto_overnight = excluded.moto_overnight, moto_monthly = excluded.moto_monthly""",
+                id, info.latitude(), info.longitude(), info.pricePerHour(), info.openingHours(), info.carSlots(),
+                info.motoSlots(), info.carOvernight(), info.carMonthly(), info.motoOvernight(), info.motoMonthly());
     }
 
     @PutMapping(value = "/image", consumes = MediaType.IMAGE_JPEG_VALUE)

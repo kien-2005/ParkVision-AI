@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,9 +28,11 @@ class IngestController {
     private final AlertService alerts;
     private final IngestKey key;
     private final LiveHub live;
+    private final JdbcTemplate jdbc;
 
     IngestController(CameraRepository cameras, SlotRepository slots, SlotStatusService statuses,
-                     AlertService alerts, IngestKey key, LiveHub live) {
+                     AlertService alerts, IngestKey key, LiveHub live, JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.cameras = cameras;
         this.slots = slots;
         this.statuses = statuses;
@@ -42,6 +45,33 @@ class IngestController {
     }
 
     record Config(List<Shape> slots) {
+    }
+
+    record Source(long id, String sourceUrl) {
+    }
+
+    /** Camera nao co nguon video thi AI tu mo, khong can khai them o tep cau hinh. */
+    @GetMapping("/api/ingest/cameras")
+    List<Source> sources(@RequestHeader(value = "X-Ingest-Key", defaultValue = "") String given) {
+        key.check(given);
+        return cameras.findAll().stream()
+                .filter(c -> c.sourceUrl != null && !c.sourceUrl.isBlank())
+                .map(c -> new Source(c.id, c.sourceUrl.strip())).toList();
+    }
+
+    /** Camera moi chua co anh de ve o thi AI gui khung dau tien; anh da co thi giu nguyen. */
+    @PutMapping(value = "/api/ingest/cameras/{id}/snapshot", consumes = "image/jpeg")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void snapshot(@PathVariable long id, @RequestHeader(value = "X-Ingest-Key", defaultValue = "") String given,
+                  @RequestBody byte[] image) {
+        key.check(given);
+        if (!cameras.existsById(id)) {
+            throw notFound("Khong co camera " + id);
+        }
+        if (image.length > 2 * 1024 * 1024 || image.length < 2 || image[0] != (byte) 0xFF || image[1] != (byte) 0xD8) {
+            throw badRequest("Anh phai la JPEG toi da 2 MB");
+        }
+        jdbc.update("insert into camera_snapshots (camera_id, image) values (?, ?) on conflict do nothing", id, image);
     }
 
     /** AI service lay cac o da ve tren web, cung dinh dang parking_slots.json. */

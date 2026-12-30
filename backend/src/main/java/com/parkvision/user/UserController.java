@@ -20,14 +20,15 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/users")
 class UserController {
-    record UserView(Long id, String username, Role role, List<Long> lotIds) {
+    record UserView(Long id, String username, Role role, List<Long> lotIds, String fullName, boolean approved,
+                    LotApplication application) {
     }
 
     record NewUser(@NotBlank @Size(max = 50) String username, @NotNull @Size(min = 8, max = 72) String password,
                    @NotNull Role role, List<Long> lotIds) {
     }
 
-    record UserChange(Role role, @Size(min = 8, max = 72) String password, List<Long> lotIds) {
+    record UserChange(Role role, @Size(min = 8, max = 72) String password, List<Long> lotIds, Boolean approved) {
     }
 
     private final UserRepository users;
@@ -77,6 +78,15 @@ class UserController {
         if (body.lotIds() != null) {
             assign(user, body.lotIds());
         }
+        if (body.approved() != null && access.isAdmin()) {
+            user.approved = body.approved();
+            if (user.approved && user.role == Role.MANAGER) {
+                LotApplication.approve(jdbc, user.id);
+            }
+        }
+        if (user.role == Role.DRIVER) {
+            assign(user, List.of()); // tai xe khong duoc xem bai nao trong trang quan tri
+        }
         return view(user);
     }
 
@@ -93,7 +103,8 @@ class UserController {
     }
 
     private UserView view(User user) {
-        return new UserView(user.id, user.username, user.role, lotsOf(user));
+        return new UserView(user.id, user.username, user.role, lotsOf(user), user.fullName, user.approved,
+                user.approved ? null : LotApplication.of(jdbc, user.id).orElse(null));
     }
 
     private List<Long> lotsOf(User user) {

@@ -22,7 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 class PublicController {
     record PublicLot(long id, String name, String address, long total, long empty, long occupied, long unknown,
                      Double latitude, Double longitude, Double pricePerHour, String openingHours, boolean hasImage,
-                     Instant updatedAt) {
+                     Instant updatedAt, Integer carSlots, Integer motoSlots, Double carOvernight, Double carMonthly,
+                     Double motoOvernight, Double motoMonthly) {
     }
 
     record PublicSlot(String code, String status, JsonNode polygon) {
@@ -40,6 +41,7 @@ class PublicController {
                 count(*) filter (where s.status = 'OCCUPIED') as occupied,
                 count(*) filter (where s.status = 'UNKNOWN') as unknown,
                 i.latitude, i.longitude, i.price_per_hour, i.opening_hours,
+                i.car_slots, i.moto_slots, i.car_overnight, i.car_monthly, i.moto_overnight, i.moto_monthly,
                 exists (select 1 from lot_images p where p.lot_id = l.id) as has_image,
                 (select max(c.last_seen_at) from cameras c where c.lot_id = l.id) as updated_at
             from lots l left join areas a on a.lot_id = l.id left join slots s on s.area_id = a.id
@@ -90,6 +92,9 @@ class PublicController {
                 row.getLong("empty"), row.getLong("occupied"), row.getLong("unknown"),
                 row.getObject("latitude", Double.class), row.getObject("longitude", Double.class),
                 row.getObject("price_per_hour", Double.class), row.getString("opening_hours"),
-                row.getBoolean("has_image"), updated == null ? null : updated.toInstant());
+                row.getBoolean("has_image"), updated == null ? null : updated.toInstant(),
+                row.getObject("car_slots", Integer.class), row.getObject("moto_slots", Integer.class),
+                row.getObject("car_overnight", Double.class), row.getObject("car_monthly", Double.class),
+                row.getObject("moto_overnight", Double.class), row.getObject("moto_monthly", Double.class));
     }
 }

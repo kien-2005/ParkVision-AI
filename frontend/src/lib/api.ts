@@ -34,7 +34,9 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await request(path, init)
-  return (response.status === 204 ? undefined : await response.json()) as T
+  // 201/204 của một số API không có thân
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
 }
 
 export async function apiBlob(path: string): Promise<Blob> {

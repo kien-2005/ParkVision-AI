@@ -7,14 +7,18 @@
   --color-line: #d8dfea;
   --color-fg: #0f172a;
   --color-muted: #52607a;
-  --color-cyan: #0369a1;
+  --color-cyan: #15743f;
+  --color-blue: #15743f;
+  --color-tint: #e6f6ec;
   --color-empty: #15803d;
   --color-occupied: #dc2626;
   --color-unknown: #64748b;
   --color-warn: #a16207;
 }
 .RESERVED { fill: #eab308; stroke: #eab308; background: #eab308; }
-.pin { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff; color: #fff; font: 700 14px system-ui; box-shadow: 0 1px 6px rgb(0 0 0 / .4); }
+/* ghim hình giọt nước, số là chỗ còn trống */
+.pin { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; color: #fff; font: 700 15px system-ui; box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
+.pin::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); background: inherit; z-index: -1; }
 .pin.EMPTY { background: #15803d; }
 .pin.OCCUPIED { background: #dc2626; }
 .pin.UNKNOWN { background: #64748b; }
