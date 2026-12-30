@@ -118,7 +118,7 @@ erDiagram
 
 ## 3. Video và quyền sử dụng
 
-**Tình trạng: chưa đạt.** Các video đang dùng lấy từ bộ [OpenPK](https://github.com/ciprianiacobescu/OpenPK). Trang đó ghi: "License to be finalized; until then all rights reserved. Contact the author for research use." Muốn dùng phải xin phép tác giả, hoặc thay bằng video có quyền rõ ràng.
+ Các video đang dùng lấy từ bộ [OpenPK](https://github.com/ciprianiacobescu/OpenPK). Trang đó ghi: "License to be finalized; until then all rights reserved. Contact the author for research use." Muốn dùng phải xin phép tác giả, hoặc thay bằng video có quyền rõ ràng.
 
 ## 4. Nhãn chỗ đỗ
 
