@@ -122,10 +122,30 @@ erDiagram
 
 ## 4. Nhãn chỗ đỗ
 
-Định dạng (`ai-service/configs/eval_labels.json`): mỗi mốc thời gian ghi trạng thái từng ô, `1` là có xe, `0` là trống.
+4 video, 10 mốc thời gian mỗi video, tổng **640 nhãn**. `1` là có xe, `0` là trống:
 
 ```json
-[{"time_s": 10, "slots": {"S01": 1, "S02": 0}}]
+[{"time_s": 39, "slots": {"S01": 1, "S02": 0}}]
 ```
 
-Đã có: 10 mốc (giây 10 đến 280, cách 30 giây) × 18 ô = 180 nhãn trên `videos/parking.mp4` (OpenPK `suceava_seq01`). Cách đo và kết quả: [accuracy.md](accuracy.md).
+| Video (OpenPK) | Số ô | Mốc thời gian (giây) | Số nhãn | Nhãn trống | File nhãn | File vẽ ô |
+|---|---|---|---|---|---|---|
+| `suceava_seq01` (`videos/parking.mp4`) | 18 | 10, 40, ..., 280 | 180 | 50 | [eval_labels.json](../ai-service/configs/eval_labels.json) | [parking_slots.json](../ai-service/configs/parking_slots.json) |
+| `baia_mare_seq01` | 11 | 39, 117, ..., 741 | 110 | 30 | [baia_mare.json](../ai-service/configs/eval/baia_mare.json) | [baia_mare.json](../ai-service/configs/lots/baia_mare.json) |
+| `deva_seq01` | 20 | 89, 269, ..., 1709 | 200 | 0 | [deva.json](../ai-service/configs/eval/deva.json) | [deva.json](../ai-service/configs/lots/deva.json) |
+| `bacau_seq01` | 15 | 90, 270, ..., 1710 | 150 | 3 | [bacau.json](../ai-service/configs/eval/bacau.json) | [bacau.json](../ai-service/configs/lots/bacau.json) |
+
+Nhãn do trợ lý AI (Claude) gán bằng cách xem từng khung hình, không lấy từ kết quả của model đang được đo.
+
+## 5. Kết quả đo
+
+| Video | Cách đếm đang dùng | Đúng | Độ chính xác | Bỏ sót xe | Báo nhầm có xe |
+|---|---|---|---|---|---|
+| suceava | CNN đã tinh chỉnh | 159/180 | 0.8833 | | |
+| baia_mare | YOLO | 100/110 | 0.9091 | 1 | 9 |
+| deva | YOLO | 193/200 | 0.9650 | 7 | 0 |
+| bacau | YOLO | 105/150 | 0.7000 | 45 | 0 |
+
+- Video suceava đo ngày 2026-12-25, chi tiết trong [accuracy.md](accuracy.md). Ba video còn lại: `python evaluate_lots.py` (trong `ai-service/`), đo từng khung, không làm mượt.
+- Deva và bacau gần như không có ô trống, nên chưa kiểm tra được việc model có báo nhầm trên ô trống hay không.
+- Bacau thấp vì xe ở xa, nhỏ và che nhau.
