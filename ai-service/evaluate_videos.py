@@ -20,6 +20,7 @@ from overlay import draw
 ROOT = Path(__file__).resolve().parent
 VIDEOS_DIR = ROOT.parent / "videos"
 TRACKS_DIR = ROOT.parent / "OpenPK" / "annotations" / "tracks"
+LABEL_FPS = 25  # nhan OpenPK danh so khung theo 25 khung/giay, ke ca voi video quay cham hon
 
 
 class Video(NamedTuple):
@@ -61,6 +62,17 @@ def table(rows) -> str:
     return "\n".join(lines)
 
 
+def on_label_timeline(rows: list, fps: float) -> list:
+    """Moi giay lay mot khung va doi so khung cua video sang so khung cua nhan."""
+    picked = []
+    for second in range(len(rows)):
+        index = round(second * fps)
+        if index >= len(rows):
+            break
+        picked.append({**rows[index], "frame": second * LABEL_FPS})
+    return picked
+
+
 def run(video: Video, seconds: float, clip_seconds: float, out: Path):
     """Thoi gian chi tinh doc khung va phan tich, khong tinh ve va ghi video minh hoa."""
     scene = ROOT / "configs" / ("scene.json" if video.name == "suceava" else f"scenes/{video.name}.json")
@@ -84,7 +96,7 @@ def run(video: Video, seconds: float, clip_seconds: float, out: Path):
     capture.release()
     writer.release()
     truth = gt_boxes(load_tracks(TRACKS_DIR / video.tracks))
-    return len(frames), (len(frames) - 1) / spent, score(truth, frames, every=round(fps))
+    return len(frames), (len(frames) - 1) / spent, score(truth, on_label_timeline(frames, fps), every=1)
 
 
 def main():

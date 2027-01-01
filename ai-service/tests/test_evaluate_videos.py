@@ -1,7 +1,7 @@
 import gzip
 import json
 
-from evaluate_videos import VIDEOS, load_tracks, table
+from evaluate_videos import VIDEOS, load_tracks, on_label_timeline, table
 
 
 def test_tracks_are_read_from_plain_or_gzipped_files(tmp_path):
@@ -21,3 +21,10 @@ def test_table_says_which_rows_are_compared_with_machine_output():
     rows = table([("suceava", True, 3000, 11.42, result), ("deva", False, 3000, 9.0, result)]).splitlines()
     assert rows[2] == "| suceava | người kiểm | 3000 | 11.4 | 0.865 | 0.325 | 12 | 0.960 |"
     assert rows[3].startswith("| deva | máy (OpenPK) |")
+
+
+def test_frames_are_matched_to_labels_by_time_not_by_number():
+    # video 15 khung/giay, nhan danh so theo 25 khung/giay: giay thu 2 la khung 30 cua video, khung 50 cua nhan
+    rows = [{"frame": i, "vehicles": [i]} for i in range(46)]
+    assert on_label_timeline(rows, fps=15.0) == [{"frame": 0, "vehicles": [0]}, {"frame": 25, "vehicles": [15]},
+                                                 {"frame": 50, "vehicles": [30]}, {"frame": 75, "vehicles": [45]}]
