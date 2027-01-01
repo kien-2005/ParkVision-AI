@@ -1,4 +1,9 @@
-from live_lots import frame_index, occupied, read_lot, resolve_source, send_once, sync
+from types import SimpleNamespace
+
+import cv2
+import numpy as np
+
+from live_lots import detect, frame_index, occupied, read_lot, resolve_source, send_once, sync
 from preprocessing import Slot
 from video_processor import Smoother
 
@@ -76,3 +81,26 @@ def test_first_picture_is_sent_once_per_camera_source_and_retried_after_a_failur
     assert len(calls) == 2
     send_once(done, (6, "videos/b.mp4"), send)  # doi nguon thi chup lai
     assert len(calls) == 3
+
+
+class LevelCarsOnly:
+    """Model gia: chi nhan ra xe nam ngang, giong YOLO bo sot xe do xien nhin tu tren cao."""
+
+    def __call__(self, image, **_):
+        ys, xs = np.nonzero(image[:, :, 0] > 127)
+        box = [xs.min(), ys.min(), xs.max() + 1, ys.max() + 1] if len(xs) else None
+        level = box is not None and len(xs) > 0.9 * (box[2] - box[0]) * (box[3] - box[1])
+        array = np.array([box] if level else [], dtype=float).reshape(-1, 4)
+        xyxy = SimpleNamespace(cpu=lambda: SimpleNamespace(numpy=lambda: array))
+        return [SimpleNamespace(boxes=SimpleNamespace(xyxy=xyxy))]
+
+
+def test_car_parked_at_an_angle_is_still_found_where_it_stands():
+    frame = np.zeros((400, 400, 3), np.uint8)
+    car = cv2.boxPoints(((230, 180), (60, 30), 30)).astype(np.int32)  # nghieng 30 do
+    cv2.fillPoly(frame, [car], (255, 255, 255))
+    slot = Slot("S01", [(49, 37), (66, 37), (66, 53), (49, 53)])  # phan tram khung hinh
+    boxes = detect(LevelCarsOnly(), frame, [slot])
+    assert occupied([(196, 148), (264, 148), (264, 212), (196, 212)], boxes) == 1
+    x0, y0, x1, y1 = boxes[0]
+    assert abs((x0 + x1) / 2 - 230) < 3 and abs((y0 + y1) / 2 - 180) < 3

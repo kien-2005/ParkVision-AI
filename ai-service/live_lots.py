@@ -27,6 +27,7 @@ from video_processor import Smoother
 
 VEHICLES = [2, 3, 5, 7]  # car, motorcycle, bus, truck (COCO)
 STREAMS = ("rtsp", "rtsps", "http", "https")
+ANGLES = (0, 30, 60)  # xe do xien nhin tu tren cao thi YOLO bo sot, nen xoay anh roi nhan dien them
 
 
 def frame_index(elapsed_s: float, fps: float, count: int) -> int:
@@ -52,8 +53,27 @@ def detect(model, frame, slots) -> list:
     points = np.concatenate([to_pixels(slot, width, height) for slot in slots])
     x0, y0 = np.maximum(points.min(0) - 60, 0)
     x1, y1 = np.minimum(points.max(0) + 60, (width, height))
-    result = model(frame[y0:y1, x0:x1], imgsz=1280, conf=0.2, classes=VEHICLES, verbose=False)[0]
-    return (result.boxes.xyxy.cpu().numpy() + [x0, y0, x0, y0]).tolist()
+    crop = frame[y0:y1, x0:x1]
+    return [[left + x0, top + y0, right + x0, bottom + y0]
+            for angle in ANGLES for left, top, right, bottom in detect_turned(model, crop, angle)]
+
+
+def detect_turned(model, image, angle: float) -> list:
+    """Nhan dien tren anh da xoay, roi dua tam khung ve anh goc va giu nguyen kich thuoc khung."""
+    height, width = image.shape[:2]
+    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), angle, 1)
+    cos, sin = abs(matrix[0, 0]), abs(matrix[0, 1])
+    size = (int(width * cos + height * sin), int(width * sin + height * cos))
+    matrix[:, 2] += ((size[0] - width) / 2, (size[1] - height) / 2)
+    turned = cv2.warpAffine(image, matrix, size) if angle else image
+    result = model(turned, imgsz=1280, conf=0.2, classes=VEHICLES, verbose=False)[0]
+    back = cv2.invertAffineTransform(matrix)
+    boxes = []
+    for left, top, right, bottom in result.boxes.xyxy.cpu().numpy():
+        x, y = back @ ((left + right) / 2, (top + bottom) / 2, 1)
+        half_w, half_h = (right - left) / 2, (bottom - top) / 2
+        boxes.append([x - half_w, y - half_h, x + half_w, y + half_h])
+    return boxes
 
 
 def resolve_source(source: str, root: Path) -> str | None:
